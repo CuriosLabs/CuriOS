@@ -25,7 +25,7 @@ in {
       source = {
         branch = lib.mkOption {
           type = lib.types.str;
-          default = "release/26.11";
+          default = "testing";
           description = "CuriOS Git respository branch to use.";
         };
         url = lib.mkOption {
