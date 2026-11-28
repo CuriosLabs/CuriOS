@@ -32,6 +32,10 @@ in {
             deny @{HOME}/.config/chromium/**                 r,
             deny @{HOME}/.config/google-chrome/**            r,
 
+            # First launch on a fresh install: these dirs don't exist yet.
+            owner @{config_dirs}/                   rwk,
+            owner @{cache_dirs}/                    rwk,
+
             # Brave binary exec chain (chrome-sandbox transitions to the
             # brave-sandbox profile; crashpad/management-service inherit)
             @{lib_dirs}/brave                       mrix,
@@ -116,6 +120,12 @@ in {
 
             ${pkgs.brave}/opt/brave.com/brave/brave                            rPx,
             ${pkgs.brave}/opt/brave.com/brave/brave-browser                    rix,
+
+            # First launch on a fresh install: the wrapper creates
+            # ~/.local/share/applications/ and mimeapps.list inside it.
+            owner @{HOME}/.local/share/                                        r,
+            owner @{HOME}/.local/share/applications/                           rwk,
+            owner @{HOME}/.local/share/applications/**                         rwk,
 
             owner @{PROC}/@{pid}/fd/@{int}                                     w,
 
