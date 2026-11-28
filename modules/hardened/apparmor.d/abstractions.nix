@@ -605,8 +605,8 @@ in {
         owner @{HOME}/[^.]*/**                                                 rwkm,
         # Chromium temp download files
         owner @{HOME}/[^.]*/**/*.crdownload                                    rwkm,
-        # XDG MIME associations and application listings
-        owner @{HOME}/.config/mimeapps.list                                    r,
+        # XDG MIME associations and application listings.
+        owner @{HOME}/.config/mimeapps.list                                    rw,
         owner @{HOME}/.config/cosmic-mimeapps.list                             r,
         owner @{HOME}/.local/share/applications/                               r,
         owner @{HOME}/.local/share/applications/**                             r,
