@@ -103,6 +103,12 @@ in {
         owner @{HOME}/.pki/nssdb/pkcs11.txt              rw,
         owner @{HOME}/.pki/nssdb/{cert9,key4}.db         rwk,
         owner @{HOME}/.pki/nssdb/{cert9,key4}.db-journal rw,
+
+        # XDG path used by Chromium-based browsers and Electron apps.
+        # First launch on a fresh install: the dirs don't exist yet.
+        owner @{HOME}/.local/share/pki/                  rwk,
+        owner @{HOME}/.local/share/pki/nssdb/            rwk,
+        owner @{HOME}/.local/share/pki/nssdb/**          rwkm,
       '';
 
       "abstractions/curios/wine" = ''
