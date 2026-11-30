@@ -18,8 +18,12 @@
 { config, lib, pkgs, ... }:
 
 let
-  # Shared lanzaboote source and lzbt package (also embedded in the installer ISO)
-  lanzaboote = pkgs.callPackage ../pkgs/lanzaboote { };
+  # Shared lanzaboote source and lzbt package (also embedded in the installer ISO).
+  # Plain import, NOT pkgs.callPackage: the `imports` below force this binding
+  # while the module is still being loaded, and referencing the `pkgs` module
+  # argument there causes an infinite recursion (pkgs comes from
+  # config._module.args, which requires config).
+  lanzaboote = import ../pkgs/lanzaboote { };
 in {
   imports = [ lanzaboote.nixosModule ];
 
