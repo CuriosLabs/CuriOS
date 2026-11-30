@@ -592,11 +592,15 @@ set_user_passwd() {
   if [ "${#password}" -le 5 ]; then
     display_error "Password is too short! It should be at least 6 characters long."
     set_user_passwd
+  elif ! [[ $password =~ ^[[:alnum:]]+$ ]]; then
+    display_error "Invalid password! It could only contain alphanumerical characters."
+    set_user_passwd
   elif [[ "$password" != "$confirm" ]]; then
     display_error "Password mismatch! Password and confirmation are different."
     set_user_passwd
   else
     HASHED_USER_PASSWD=$(mkpasswd -m yescrypt "$password")
+    DISK_LUKS_KEY=$password
     choose_disk
   fi
 }
@@ -624,37 +628,12 @@ choose_disk() {
 }
 
 choose_disk_encryption() {
-  if gum confirm "Should your disk be fully encrypted (highly recommended)?"; then
-    echo "Enter your passphrase for the full disk encryption (8 characters minimum):"
-    if ! passphrase=$(gum input --password --placeholder "Passphrase"); then
-      choose_disk
-      return
-    fi
-
-    echo "Confirm your passphrase:"
-    if ! confirm=$(gum input --password --placeholder "Confirm Passphrase"); then
-      choose_disk_encryption
-      return
-    fi
-
-    if [ ${#passphrase} -le 7 ]; then
-      display_error "Passphrase is too short! It should be at least 8 characters long."
-      choose_disk_encryption
-    elif ! [[ $passphrase =~ ^[[:alnum:]]+$ ]]; then
-      display_error "Invalid passphrase! it could only contain alphanumerical characters."
-      choose_disk_encryption
-    elif [[ "$passphrase" != "$confirm" ]]; then
-      display_error "Passphrase mismatch! Passphrase and confirmation are different."
-      choose_disk_encryption
-    else
-      ENCRYPT_DISK=1
-      DISK_LUKS_KEY=$passphrase
-      hardware_detection_gpu
-    fi
+  if gum confirm "Should your disk be fully encrypted (highly recommended)? Your user password will be used as the encryption passphrase."; then
+    ENCRYPT_DISK=1
   else
     ENCRYPT_DISK=0
-    hardware_detection_gpu
   fi
+  hardware_detection_gpu
 }
 
 hardware_detection_gpu() {
@@ -864,6 +843,9 @@ dotfiles_install() {
       chown -R 1000:1000 "$DIR"
     fi
   done
+  curios-dotfiles --lang "$SELECTED_LOCALE_CONSOLE" --upgrade "$SKEL_DIR"
+  chmod g+rX -R "$SKEL_DIR"
+  chmod o+rX -R "$SKEL_DIR"
   jq -n '{ "BrowserThemeColor": "#20252c" }' >"$BRAVE_THEMES_FILE"
   chown 1000:100 "$BRAVE_THEMES_FILE"
 }
