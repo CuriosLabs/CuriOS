@@ -18,15 +18,10 @@
 { config, lib, pkgs, ... }:
 
 let
-  lanzaboote-src = builtins.fetchTarball {
-    url =
-      "https://github.com/nix-community/lanzaboote/archive/refs/tags/v1.2.0.tar.gz";
-    sha256 = "0syvqpi77ia1vd189658g53mqjgw7i39zym2r0g7asdjkrz0mgmj";
-  };
-  # Import lanzaboote's default.nix which exposes nixosModules and packages (lzbt)
-  lanzaboote = import "${lanzaboote-src}/default.nix" { };
+  # Shared lanzaboote source and lzbt package (also embedded in the installer ISO)
+  lanzaboote = pkgs.callPackage ../pkgs/lanzaboote { };
 in {
-  imports = [ lanzaboote.nixosModules.lanzaboote ];
+  imports = [ lanzaboote.nixosModule ];
 
   options = {
     curios.bootefi.lanzaboote = {
@@ -83,7 +78,7 @@ in {
             pcrs = [ 0 4 7 ];
           };
           # Provide lzbt package from lanzaboote sources (no overlay in v1.2.0)
-          package = lanzaboote.packages.lzbt;
+          inherit (lanzaboote) package;
         };
 
         # Lanzaboote replaces both systemd-boot and Limine
