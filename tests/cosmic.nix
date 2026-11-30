@@ -78,6 +78,9 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         greeter_xkb = "/var/lib/cosmic-greeter/.config/cosmic/com.system76.CosmicComp/v1/xkb_config"
         machine.succeed(f"test -f {greeter_xkb}")
         machine.succeed(f"grep -F 'layout: \"us\"' {greeter_xkb}")
-        machine.succeed(f"test \"$(stat -c '%U' {greeter_xkb})\" = cosmic-greeter")
+        # root-owned and read-only for the greeter user, so cosmic-comp cannot
+        # rewrite it back to "us" at boot (pop-os/cosmic-greeter#519)
+        machine.succeed(f"test \"$(stat -c '%U:%G' {greeter_xkb})\" = root:root")
+        machine.succeed(f"test \"$(stat -c '%a' {greeter_xkb})\" = 644")
   '';
 }
