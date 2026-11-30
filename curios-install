@@ -843,6 +843,9 @@ dotfiles_install() {
       chown -R 1000:1000 "$DIR"
     fi
   done
+  curios-dotfiles --lang "$SELECTED_LOCALE_CONSOLE" --upgrade "$SKEL_DIR"
+  chmod g+rX -R "$SKEL_DIR"
+  chmod o+rX -R "$SKEL_DIR"
   jq -n '{ "BrowserThemeColor": "#20252c" }' >"$BRAVE_THEMES_FILE"
   chown 1000:100 "$BRAVE_THEMES_FILE"
 }
