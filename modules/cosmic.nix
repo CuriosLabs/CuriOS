@@ -33,6 +33,52 @@
       orca.enable = lib.mkForce config.curios.cosmic.orca;
     };
 
+    # cosmic-greeter runs its own compositor as the `cosmic-greeter` user and
+    # does not pick up the system/user keyboard layout (upstream regression
+    # since cosmic-greeter 1.5.0, pop-os/cosmic-greeter#519): without this it
+    # defaults to "us". Write the greeter's cosmic-comp xkb_config from the
+    # system keyboard layout.
+    systemd.tmpfiles.settings.cosmic-greeter-xkb = {
+      "/var/lib/cosmic-greeter/.config".d = {
+        user = "cosmic-greeter";
+        group = "cosmic-greeter";
+        mode = "0755";
+      };
+      "/var/lib/cosmic-greeter/.config/cosmic".d = {
+        user = "cosmic-greeter";
+        group = "cosmic-greeter";
+        mode = "0755";
+      };
+      "/var/lib/cosmic-greeter/.config/cosmic/com.system76.CosmicComp".d = {
+        user = "cosmic-greeter";
+        group = "cosmic-greeter";
+        mode = "0755";
+      };
+      "/var/lib/cosmic-greeter/.config/cosmic/com.system76.CosmicComp/v1".d = {
+        user = "cosmic-greeter";
+        group = "cosmic-greeter";
+        mode = "0755";
+      };
+      "/var/lib/cosmic-greeter/.config/cosmic/com.system76.CosmicComp/v1/xkb_config".f = {
+        user = "cosmic-greeter";
+        group = "cosmic-greeter";
+        mode = "0644";
+        # `or "us"`: allows evaluating this module standalone in tests
+        # (modules/system.nix not imported there)
+        argument = ''
+          (
+            rules: "",
+            model: "pc105",
+            layout: "${config.curios.system.keyboard or "us"}",
+            variant: "",
+            options: None,
+            repeat_delay: 600,
+            repeat_rate: 25,
+          )
+        '';
+      };
+    };
+
     environment = {
       cosmic.excludePackages = [ ];
       systemPackages = with pkgs; [
