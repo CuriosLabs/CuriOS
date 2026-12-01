@@ -43,6 +43,9 @@
     # Force intel-media-driver
     environment.sessionVariables = { LIBVA_DRIVER_NAME = "iHD"; };
 
+    # GPU monitoring tool
+    environment.systemPackages = with pkgs; [ nvtop ];
+
     # Load driver for Xorg and Wayland
     services.xserver.enable = lib.mkDefault true;
     #services.xserver.videoDrivers = lib.mkDefault [ "amdgpu" ];

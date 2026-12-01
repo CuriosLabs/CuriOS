@@ -33,7 +33,6 @@ stdenvNoCC.mkDerivation rec {
     pkgs.ncdu
     pkgs.nix-search-cli
     pkgs.nixos-option
-    #pkgs.nvtopPackages.full
     pkgs.openssh
     pkgs.pamtester
     pkgs.restic

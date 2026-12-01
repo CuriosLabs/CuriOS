@@ -2,7 +2,7 @@
 # Must be imported by configuration.nix
 # See: https://nixos.wiki/wiki/Nvidia
 
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   # Declare options
@@ -51,6 +51,9 @@
     # Load nvidia driver for Xorg and Wayland
     services.xserver.enable = lib.mkDefault true;
     services.xserver.videoDrivers = [ "nvidia" ];
+
+    # GPU monitoring tool
+    environment.systemPackages = with pkgs; [ nvtop ];
 
     # Allow unfree packages
     nixpkgs.config.allowUnfree = lib.mkForce true;

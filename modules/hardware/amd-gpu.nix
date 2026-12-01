@@ -41,8 +41,13 @@
       videoDrivers = lib.mkDefault [ "amdgpu" ];
     };
 
-    # GUI AMD GPU controller + RadeonTOP
-    environment.systemPackages = with pkgs; [ lact radeontop rocmPackages.clr ];
+    # GUI AMD GPU controller + RadeonTOP + nvtop
+    environment.systemPackages = with pkgs; [
+      lact
+      radeontop
+      rocmPackages.clr
+      nvtop
+    ];
     systemd = {
       packages = with pkgs; [ lact ];
       services.lactd.wantedBy = [ "multi-user.target" ];

@@ -78,10 +78,8 @@ in {
     ] ++ lib.optionals config.services.desktopManager.cosmic.xwayland.enable
     [ wl-clipboard ] ++ lib.optionals config.curios.hardware.amdGpu.enable [
       btop-rocm
-      nvtopPackages.amd
     ] ++ lib.optionals config.curios.hardware.nvidiaGpu.enable [
       btop-cuda
-      nvtopPackages.nvidia
     ] ++ lib.optionals (!config.curios.hardware.nvidiaGpu.enable
       && !config.curios.hardware.amdGpu.enable) [ btop ];
 
