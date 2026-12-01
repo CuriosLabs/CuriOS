@@ -8,7 +8,7 @@
 { lib, stdenvNoCC }:
 stdenvNoCC.mkDerivation {
   pname = "curios-sources";
-  version = "unstable";
+  version = "26.11";
 
   src = lib.fileset.toSource {
     root = ../../.;
@@ -49,6 +49,7 @@ stdenvNoCC.mkDerivation {
     install -D -m 644 -t $out/share/curios/pkgs/curios-manager-applet/ pkgs/curios-manager-applet/default.nix
     install -D -m 600 -t $out/share/curios/pkgs/curios-manager-applet/ pkgs/curios-manager-applet/Cargo.lock
     install -D -m 644 -t $out/share/curios/pkgs/electrum/ pkgs/electrum/default.nix
+    install -D -m 644 -t $out/share/curios/pkgs/lanzaboote/ pkgs/lanzaboote/default.nix
     install -D -m 644 -t $out/share/curios/pkgs/opencadstudio/ pkgs/opencadstudio/default.nix
 
     runHook postInstall
