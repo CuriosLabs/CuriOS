@@ -15,7 +15,7 @@ let
   # Keep in sync with modules/curios.nix. The live ISO has no installed
   # configuration; curios-dotfiles needs them.
   dotfilesUrl = "https://github.com/CuriosLabs/curios-themes.git";
-  dotfilesBranch = "testing";
+  dotfilesBranch = "unstable";
   dotfilesRevision = "";
 in {
   imports = [

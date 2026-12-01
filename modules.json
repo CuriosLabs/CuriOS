@@ -17,12 +17,12 @@
     },
     "core": {
       "dotfiles": {
-        "branch": "testing",
+        "branch": "unstable",
         "revision": "",
         "url": "https://github.com/CuriosLabs/curios-themes.git"
       },
       "source": {
-        "branch": "release/26.11",
+        "branch": "unstable",
         "revision": "",
         "url": "https://github.com/CuriosLabs/CuriOS.git"
       }

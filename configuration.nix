@@ -140,7 +140,7 @@ in {
     # Automatic OS updates and cleanup
     autoUpgrade = {
       # The URI of the NixOS channel to use for automatic upgrades.
-      channel = "https://channels.nixos.org/nixos-26.11";
+      channel = "https://channels.nixos.org/nixos-unstable";
     };
     # Copy the NixOS configuration file and link it from the resulting system
     # (/run/current-system/configuration.nix). This is useful in case you
@@ -148,7 +148,7 @@ in {
     copySystemConfiguration = true;
     # CuriOS variant version
     nixos.variantName = "CuriOS";
-    nixos.variant_id = "26.11";
+    nixos.variant_id = "unstable";
   };
 
   nix = {
