@@ -85,7 +85,9 @@ in {
 
             # Proton GE (nixpkgs extraCompatPackages) + Valve Proton in steamapps.
             # rPx -> steam-game-proton blocked by bwrap NNP; inherit instead.
-            /nix/store/*-proton-ge-bin-*-steamcompattool/**                    mrix,
+            # The steamcompattool output is pinned exactly; the *-source tree
+            # below is the fetched Proton payload (no pkgs attr) — keeps a glob.
+            ${pkgs.proton-ge-bin.steamcompattool}/**                           mrix,
             /nix/store/*-source/proton                                         mrix,
             /nix/store/*-source/files/bin/{wine,wineserver,msidb,xrandr}       mrix,
             /nix/store/*-source/files/lib/wine/**                              mrix,
@@ -98,7 +100,8 @@ in {
             /run/media/**/steamapps/common/**                                  mrix,
             /usr/bin/python3                                                   rix,
             /usr/bin/python3.*                                                 rix,
-            /nix/store/*-python3-*/bin/python3*                                rix,
+            ${pkgs.python3}/bin/python3*                                       rix,
+            ${pkgs.pkgsi686Linux.python3}/bin/python3*                         rix,
 
             # Network (client, downloads, multiplayer, In-Home Streaming)
             network inet dgram,
@@ -118,8 +121,10 @@ in {
             capability dac_read_search,
 
             # Shell and utilities (store + FHS view inside bwrap).
-            # FHSEnv ships its own bash-interactive hash, not pkgs.bashInteractive.
-            /nix/store/*-bash-interactive-*/bin/{sh,bash}                      rix,
+            # The multiArch FHS env ships both the 64-bit and 32-bit bash —
+            # both exact store paths are pinned, no glob needed.
+            ${pkgs.bashInteractive}/bin/{sh,bash}                              rix,
+            ${pkgs.pkgsi686Linux.bashInteractive}/bin/{sh,bash}                rix,
             /usr/bin/env                                                       rix,
             /bin/sh                                                            rix,
             /usr/bin/bash                                                      rix,
@@ -140,15 +145,21 @@ in {
             ${pkgs.xz}/bin/xz                                                  rix,
             ${pkgs.glibc.bin}/bin/ldconfig                                     rix,
             ${pkgs.glibc.bin}/bin/localedef                                    rix,
-            /nix/store/*-glibc-*-bin/bin/{ldconfig,localedef}                  rix,
-            /nix/store/*-glibc-multi-*-bin/bin/ldd                             rix,
+            ${pkgs.glibc_multi.bin}/bin/{ldconfig,localedef}                   rix,
+            ${pkgs.pkgsi686Linux.glibc.bin}/bin/{ldconfig,localedef}           rix,
+            ${pkgs.glibc_multi.bin}/bin/ldd                                    rix,
+            # Standalone ldconfig shim — not a top-level pkgs attr, keep glob.
             /nix/store/*-ldconfig/bin/ldconfig                                 rix,
-            /nix/store/*-glibc-*/lib/ld-linux{,-x86-64}.so*                    rix,
+            ${pkgs.glibc}/lib/ld-linux-x86-64.so.2                             rix,
+            ${pkgs.glibc_multi}/lib/ld-linux-x86-64.so.2                       rix,
+            ${pkgs.glibc_multi}/lib32/ld-linux.so.2                            rix,
+            ${pkgs.pkgsi686Linux.glibc}/lib/ld-linux.so.2                      rix,
             /sbin/ldconfig                                                     rix,
             /usr/sbin/ldconfig                                                 rix,
             ${pkgs.wireplumber}/bin/wpctl                                      rix,
             ${pkgs.pulseaudio}/bin/pactl                                       rix,
-            /nix/store/*-pulseaudio-*/.bin-unwrapped/pactl                     rix,
+            ${pkgs.pulseaudio}/.bin-unwrapped/pactl                            rix,
+            ${pkgs.pkgsi686Linux.pulseaudio}/.bin-unwrapped/pactl              rix,
             /run/current-system/sw/bin/{wpctl,pactl}                           rix,
 
             # Process inspection (game detection, overlay, wineserver).
@@ -729,7 +740,7 @@ in {
             userns,
 
             @{exec_path}                                                       mr,
-            /nix/store/*-proton-ge-bin-*-steamcompattool/**                    mrix,
+            ${pkgs.proton-ge-bin.steamcompattool}/**                           mrix,
             /nix/store/*-source/proton                                         mrix,
             /nix/store/*-source/files/bin/{wine,wineserver,msidb,xrandr}       mrix,
             /nix/store/*-source/files/lib/wine/**                              mrix,
@@ -739,7 +750,8 @@ in {
 
             /usr/bin/python3                                                   rix,
             /usr/bin/python3.*                                                 rix,
-            /nix/store/*-python3-*/bin/python3*                                rix,
+            ${pkgs.python3}/bin/python3*                                       rix,
+            ${pkgs.pkgsi686Linux.python3}/bin/python3*                         rix,
             /usr/bin/env                                                       rix,
             /usr/bin/steam-runtime-launcher-interface-@{int}                   rix,
 
@@ -818,7 +830,8 @@ in {
             /nix/store/*/lib{,32,64}/**.so*                                    mr,
             /nix/store/**                                                      r,
 
-            /nix/store/*-bash-interactive-*/bin/{sh,bash}                      rix,
+            ${pkgs.bashInteractive}/bin/{sh,bash}                              rix,
+            ${pkgs.pkgsi686Linux.bashInteractive}/bin/{sh,bash}                rix,
             /usr/bin/env                                                       rix,
             /bin/sh                                                            rix,
             /usr/bin/{cat,dash,ln,mkdir,rm,uname}                              rix,

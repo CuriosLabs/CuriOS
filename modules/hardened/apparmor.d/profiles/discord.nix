@@ -50,7 +50,8 @@ in {
             /etc/                                                              r,
 
             # Shell for the wrapper script shebang and stageModules
-            /nix/store/*-discord-stage-modules                                 rix,
+            # (pkgs.discord passthru — exact store path, no glob)
+            ${pkgs.discord.stageModules}                                       rix,
 
             # disableBreakingUpdates.py (run directly by wrapper, shebang → python3)
             ${pkgs.discord.disableBreakingUpdates}/bin/disable-breaking-updates.py  rix,
