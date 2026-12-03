@@ -98,6 +98,7 @@ in {
             ${pkgs.yq}/bin/*                                                       rix,
             ${pkgs.curl}/bin/*                                                     rix,
             ${pkgs.wget}/bin/*                                                     rix,
+            ${pkgs.procps}/bin/pgrep                                               rix,
 
             # Git — ubiquitous in dev workflows. Note: SSH-based git remotes
             # will fail because ~/.ssh/ is denied by secrets-deny. Use HTTPS.
@@ -234,6 +235,8 @@ in {
 
             # Proc — basic process info (no environ, no other PIDs' memory)
             @{PROC}/                                                               r,
+            # pgrep/procps open each /proc/<pid>/ directory while iterating.
+            @{PROC}/@{pid}/                                                        r,
             @{PROC}/version                                                        r,
             @{PROC}/@{pid}/stat                                                    r,
             @{PROC}/@{pid}/statm                                                   r,
