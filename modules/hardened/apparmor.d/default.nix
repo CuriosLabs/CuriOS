@@ -9,10 +9,10 @@
 # `nixos-option security.lsm`, `aa-enabled`, `sudo aa-status`
 # `eza -l -tree /etc/apparmor.d/`
 # `sudo aa-status` `sudo aa-status --complaining`
-# sudo grep "apparmor=\"DENIED\"" /var/log/audit/audit.log | grep -i brave
-# sudo grep -E "apparmor=\"(ALLOWED|DENIED|ERROR)\"" /var/log/audit/audit.log
+# sudo grep "DENIED /var/log/audit/audit.log | grep -i brave
+# sudo grep -E "ALLOWED|DENIED|ERROR" /var/log/audit/audit.log
 # sudo grep -E 'apparmor="(STATUS|ERROR)"' /var/log/audit/audit.log
-# sudo grep -E 'seccomp|SECCOMP' /var/log/audit/audit.log
+# sudo grep -E -i 'seccomp' /var/log/audit/audit.log
 # sudo grep -E 'op=capable|capname=' /var/log/audit/audit.log | grep -iE 'sys_admin|sys_chroot|setuid|setgid'
 # Clear AppArmor change when debugging:
 # `sudo fd -d 1 . /var/cache/apparmor/ -E logprof -x rm -rf {} && sudo systemctl restart apparmor`

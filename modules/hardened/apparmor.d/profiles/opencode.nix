@@ -53,7 +53,7 @@ in {
           # read arbitrary configs. Write is limited to non-hidden dirs (projects)
           # plus specific opencode/bun directories.
 
-          profile opencode /nix/store/*-opencode-*/bin/{opencode,.opencode-wrapped} ${modeFlag} {
+          profile opencode ${pkgs.opencode}/bin/{opencode,.opencode-wrapped} ${modeFlag} {
             include <abstractions/base>
             include <abstractions/consoles>
             include <abstractions/nameservice>
@@ -68,7 +68,13 @@ in {
             /nix/store/**                                                          r,
             /nix/store/*/bin/*                                                     rix,
             /nix/store/*/lib{,32,64}/**.so*                                        mr,
-            /nix/store/*-opencode-*/bin/opencode                                   mrix,
+
+            # Package binaries below are pinned to the exact store paths of
+            # this system's pkgs, interpolated at eval time (e.g. pkgs.opencode
+            # becomes /nix/store/<hash>-opencode-<version>). The profile is
+            # regenerated on every rebuild, so these paths always match the
+            # installed package versions — no stale /nix/store/*- globs.
+            ${pkgs.opencode}/bin/opencode                                          mrix,
 
             # NixOS system binaries (symlinks into the store)
             /run/current-system/sw/bin/*                                           rix,
@@ -76,44 +82,46 @@ in {
 
             # Shell and coreutils — opencode's bash tool spawns these.
             # They inherit this profile, so secrets-deny applies to them too.
-            /nix/store/*-bash-interactive-*/bin/{sh,bash}                          rix,
-            /nix/store/*-coreutils-*/bin/*                                         rix,
-            /nix/store/*-findutils-*/bin/*                                         rix,
-            /nix/store/*-gnugrep-*/bin/grep                                        rix,
-            /nix/store/*-gnused-*/bin/sed                                          rix,
-            /nix/store/*-gawk-*/bin/{awk,gawk}                                     rix,
-            /nix/store/*-diffutils-*/bin/*                                         rix,
-            /nix/store/*-gzip-*/bin/*                                              rix,
-            /nix/store/*-gnutar-*/bin/*                                            rix,
-            /nix/store/*-xz-*/bin/*                                                rix,
-            /nix/store/*-bzip2-*/bin/*                                             rix,
-            /nix/store/*-jq-*/bin/*                                                rix,
-            /nix/store/*-yq-*/bin/*                                                rix,
-            /nix/store/*-curl-*/bin/*                                              rix,
-            /nix/store/*-wget-*/bin/*                                              rix,
+            ${pkgs.bashInteractive}/bin/{sh,bash}                                  rix,
+            ${pkgs.coreutils-full}/bin/*                                           rix,
+            ${pkgs.coreutils}/bin/*                                                rix,
+            ${pkgs.findutils}/bin/*                                                rix,
+            ${pkgs.gnugrep}/bin/grep                                               rix,
+            ${pkgs.gnused}/bin/sed                                                 rix,
+            ${pkgs.gawk}/bin/{awk,gawk}                                            rix,
+            ${pkgs.diffutils}/bin/*                                                rix,
+            ${pkgs.gzip}/bin/*                                                     rix,
+            ${pkgs.gnutar}/bin/*                                                   rix,
+            ${pkgs.xz}/bin/*                                                       rix,
+            ${pkgs.bzip2}/bin/*                                                    rix,
+            ${pkgs.jq}/bin/*                                                       rix,
+            ${pkgs.yq}/bin/*                                                       rix,
+            ${pkgs.curl}/bin/*                                                     rix,
+            ${pkgs.wget}/bin/*                                                     rix,
 
             # Git — ubiquitous in dev workflows. Note: SSH-based git remotes
             # will fail because ~/.ssh/ is denied by secrets-deny. Use HTTPS.
             # libexec/ is needed because git execs its internal helpers
             # (git-remote-https, git-upload-pack, etc.) from libexec/git-core/.
-            /nix/store/*-git-*/bin/*                                               rix,
-            /nix/store/*-git-*/libexec/**                                          rix,
+            ${pkgs.git}/bin/*                                                      rix,
+            ${pkgs.git}/libexec/**                                                 rix,
 
             # Language runtimes — opencode may invoke these for project tooling
             # (linting, testing, building). All inherit this profile.
-            /nix/store/*-nodejs-*/bin/*                                            rix,
+            ${pkgs.nodejs}/bin/*                                                   rix,
             # npm-cli.js lives in lib/node_modules/npm/bin/, not bin/
-            /nix/store/*-nodejs-*/lib/node_modules/npm/bin/*                       rix,
-            /nix/store/*-bun-*/bin/*                                               rix,
-            /nix/store/*-python3-*/bin/*                                           rix,
-            /nix/store/*-rust-*/bin/*                                              rix,
-            /nix/store/*-cargo-*/bin/*                                             rix,
-            /nix/store/*-go-*/bin/*                                                rix,
-            /nix/store/*-gcc-*/bin/*                                               rix,
-            /nix/store/*-clang-*/bin/*                                             rix,
-            /nix/store/*-gnumake-*/bin/*                                           rix,
-            /nix/store/*-cmake-*/bin/*                                             rix,
-            /nix/store/*-ninja-*/bin/*                                             rix,
+            ${pkgs.nodejs}/lib/node_modules/npm/bin/*                              rix,
+            ${pkgs.bun}/bin/*                                                      rix,
+            ${pkgs.python3}/bin/*                                                  rix,
+            ${pkgs.rustup}/bin/*                                                   rix,
+            ${pkgs.cargo}/bin/*                                                    rix,
+            ${pkgs.cargo-c}/bin/*                                                  rix,
+            ${pkgs.go}/bin/*                                                       rix,
+            ${pkgs.gcc}/bin/*                                                      rix,
+            ${pkgs.clang}/bin/*                                                    rix,
+            ${pkgs.gnumake}/bin/*                                                  rix,
+            ${pkgs.cmake}/bin/*                                                    rix,
+            ${pkgs.ninja}/bin/*                                                    rix,
 
             # Privilege escalation — explicitly denied (defense in depth).
             # Even if accidentally added to the allowlist above, these are
@@ -122,10 +130,10 @@ in {
             # privileges to bypass secrets-deny via root access.
             # On NixOS, binaries live in /nix/store and are symlinked from
             # /run/current-system/sw/bin/ and /run/wrappers/bin/ (setuid).
-            deny /nix/store/*-sudo-*/bin/sudo                     x,
-            deny /nix/store/*-sudo-*/bin/*                        x,
-            deny /nix/store/*-doas-*/bin/doas                     x,
-            deny /nix/store/*-doas-*/bin/*                        x,
+            deny ${pkgs.sudo}/bin/sudo                            x,
+            deny ${pkgs.sudo}/bin/*                               x,
+            deny ${pkgs.doas}/bin/doas                            x,
+            deny ${pkgs.doas}/bin/*                               x,
             deny /run/wrappers/bin/sudo                           x,
             deny /run/wrappers/bin/doas                           x,
             deny /run/wrappers/bin/pkexec                         x,

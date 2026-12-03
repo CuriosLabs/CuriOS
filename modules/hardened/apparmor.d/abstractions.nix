@@ -93,7 +93,7 @@ in {
         /run/opengl-driver/share/vulkan/{explicit,implicit}_layer.d/{,*.json} r,
 
         # AMD GPU identity table (libdrm; FHS path is /usr/share/libdrm/)
-        /nix/store/*-libdrm-*/share/libdrm/amdgpu.ids                 r,
+        ${pkgs.libdrm}/share/libdrm/amdgpu.ids                        r,
       '';
 
       "abstractions/curios/nss" = ''
@@ -321,9 +321,9 @@ in {
         # Note: bin/brave uses rix (not rPx -> brave-wrapper) to avoid
         # conflicting x modifiers with the general /nix/store/*/bin/* rix
         # rule in the calling profile.
-        /nix/store/*-brave-*/bin/brave                                         rix,
-        /nix/store/*-brave-*/opt/brave.com/brave/brave                        rPx -> brave,
-        /nix/store/*-brave-*/opt/brave.com/brave/brave-browser                rPx -> brave,
+        ${pkgs.brave}/bin/brave                                                rix,
+        ${pkgs.brave}/opt/brave.com/brave/brave                                rPx -> brave,
+        ${pkgs.brave}/opt/brave.com/brave/brave-browser                        rPx -> brave,
       '';
 
       "abstractions/curios/wayland" = ''
@@ -765,7 +765,7 @@ in {
         abi <abi/4.0>,
         # CuriOS common abstraction for Electron-based applications on NixOS.
         # The Electron runtime is shared across all Electron apps via
-        # /nix/store/*-electron-unwrapped-* — only the app.asar/resources differ.
+        # pkgs.electron.unwrapped (exact store path) — only the app.asar/resources differ.
         #
         # REQUIRED VARIABLES (define in the calling profile header, before this include):
         #   @{config_dirs} — app config directory  (e.g. @{HOME}/.config/Signal)
@@ -829,7 +829,7 @@ in {
         #
         # REQUIRED VARIABLES (define in the calling profile header, before this include):
         #   @{lib_dirs}    — browser library/binary directory
-        #                    (e.g. /nix/store/*-brave*/opt/brave.com/brave)
+        #                    (e.g. pkgs.brave/opt/brave.com/brave)
         #   @{config_dirs} — user config directory (e.g. @{HOME}/.config/BraveSoftware)
         #   @{cache_dirs}  — user cache directory  (e.g. @{HOME}/.cache/BraveSoftware)
 
