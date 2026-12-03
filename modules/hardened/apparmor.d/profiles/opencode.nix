@@ -173,6 +173,9 @@ in {
             owner @{HOME}/.config/opencode/**                                      rwk,
             owner @{HOME}/.cache/opencode/                                         rwk,
             owner @{HOME}/.cache/opencode/**                                       rwk,
+            # opencode-pty — native PTY helper downloaded at runtime by the
+            # opencode server into ~/.cache/opencode/bin/
+            owner @{HOME}/.cache/opencode/bin/**                                   rix,
             owner @{HOME}/.local/share/opencode/                                   rwkl,
             owner @{HOME}/.local/share/opencode/**                                 rwklm,
 
