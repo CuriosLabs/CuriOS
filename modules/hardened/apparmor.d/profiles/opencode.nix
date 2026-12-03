@@ -248,6 +248,11 @@ in {
             @{PROC}/@{pid}/cgroup                                                  r,
             @{PROC}/@{pid}/loginuid                                                r,
             @{PROC}/@{pid}/mountinfo                                               r,
+            # environ of other processes can hold secrets (API keys/tokens in
+            # env) — explicitly denied. procps (pgrep) probes it while scanning
+            # but works fine without it; the explicit deny also silences the
+            # audit log for this known-benign probe.
+            deny @{PROC}/@{pid}/environ                                            r,
             @{PROC}/sys/kernel/yama/ptrace_scope                                   r,
             @{PROC}/sys/vm/mmap_min_addr                                           r,
             @{PROC}/sys/vm/nr_hugepages                                            r,
