@@ -9,8 +9,8 @@
 # `nixos-option security.lsm`, `aa-enabled`, `sudo aa-status`
 # `eza -l -tree /etc/apparmor.d/`
 # `sudo aa-status` `sudo aa-status --complaining`
-# sudo grep "DENIED /var/log/audit/audit.log | grep -i brave
-# sudo grep -E "ALLOWED|DENIED|ERROR" /var/log/audit/audit.log
+# sudo grep 'apparmor="DENIED"' /var/log/audit/audit.log | grep -i brave
+# sudo grep -E 'apparmor="(ALLOWED|DENIED|ERROR)"' /var/log/audit/audit.log
 # sudo grep -E 'apparmor="(STATUS|ERROR)"' /var/log/audit/audit.log
 # sudo grep -E -i 'seccomp' /var/log/audit/audit.log
 # sudo grep -E 'op=capable|capname=' /var/log/audit/audit.log | grep -iE 'sys_admin|sys_chroot|setuid|setgid'
