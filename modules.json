@@ -203,6 +203,9 @@
         "retroarchFree": {
           "enable": false
         },
+        "retroarchFull": {
+          "enable": false
+        },
         "steam": {
           "bigpicture": {
             "autoStart": false
