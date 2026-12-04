@@ -11,7 +11,7 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
 
     # Enable the COSMIC module.
     config = {
-      system.stateVersion = "26.05";
+      system.stateVersion = "26.11";
       curios.cosmic.enable = true;
       time.timeZone = "UTC";
 
@@ -70,5 +70,17 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         
         # Check if the defaults file is correct
         machine.succeed("grep 'PROJECTS=Projects' /etc/xdg/user-dirs.defaults")
+
+    with subtest("check-cosmic-greeter-xkb-config"):
+        # The greeter must not default to a "us" keymap when the system
+        # keyboard layout differs (upstream pop-os/cosmic-greeter#519).
+        # This test imports only cosmic.nix, so the layout falls back to "us".
+        greeter_xkb = "/var/lib/cosmic-greeter/.config/cosmic/com.system76.CosmicComp/v1/xkb_config"
+        machine.succeed(f"test -f {greeter_xkb}")
+        machine.succeed(f"grep -F 'layout: \"us\"' {greeter_xkb}")
+        # root-owned and read-only for the greeter user, so cosmic-comp cannot
+        # rewrite it back to "us" at boot (pop-os/cosmic-greeter#519)
+        machine.succeed(f"test \"$(stat -c '%U:%G' {greeter_xkb})\" = root:root")
+        machine.succeed(f"test \"$(stat -c '%a' {greeter_xkb})\" = 644")
   '';
 }

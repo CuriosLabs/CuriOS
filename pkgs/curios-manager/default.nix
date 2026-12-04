@@ -4,13 +4,13 @@
 { lib, stdenvNoCC, fetchFromGitHub, pkgs, makeWrapper }:
 stdenvNoCC.mkDerivation rec {
   pname = "curios-manager";
-  version = "0.53.0";
+  version = "0.62.2";
 
   src = fetchFromGitHub {
     owner = "CuriosLabs";
     repo = "curios-manager";
     rev = version;
-    hash = "sha256-nL+hqHylLJT0JvBTcqKKtFCf7lF8eP3Zud53NAqLzK8=";
+    hash = "sha256-c5znpcuztBPPHrC5VwISGybfV/7AhVboRaEumod7/8k=";
   };
 
   buildInputs = [
@@ -22,6 +22,7 @@ stdenvNoCC.mkDerivation rec {
     pkgs.fastfetch
     pkgs.fd
     pkgs.fwupd
+    pkgs.gawk
     pkgs.git
     pkgs.gdu
     pkgs.gum
@@ -40,7 +41,6 @@ stdenvNoCC.mkDerivation rec {
     pkgs.sbctl
     pkgs.smartmontools
     pkgs.snitch
-    pkgs.sudo
     pkgs.terminaltexteffects
     pkgs.util-linux
     pkgs.xdg-utils
@@ -68,12 +68,16 @@ stdenvNoCC.mkDerivation rec {
     mkdir -p  $out/bin/functions/
     install -D -m 555 -t $out/bin/ pkgs/curios-manager/bin/curios-manager
     install -D -m 555 -t $out/bin/ pkgs/curios-manager/bin/curios-update
+    install -D -m 555 -t $out/bin/ pkgs/curios-manager/bin/curios-pcr-notify
     install -D -m 444 -t $out/bin/ pkgs/curios-manager/bin/constants.sh
     install -D -m 444 -t $out/bin/functions pkgs/curios-manager/bin/functions/*
     wrapProgram $out/bin/curios-manager --prefix PATH : ${
       lib.makeBinPath buildInputs
     }
     wrapProgram $out/bin/curios-update --prefix PATH : ${
+      lib.makeBinPath buildInputs
+    }
+    wrapProgram $out/bin/curios-pcr-notify --prefix PATH : ${
       lib.makeBinPath buildInputs
     }
 

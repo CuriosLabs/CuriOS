@@ -5,14 +5,14 @@
 { lib, fetchurl, makeDesktopItem, appimageTools, imagemagick }:
 let
   pname = "opencadstudio";
-  version = "v2026.42";
+  version = "v2026.48";
 
   # Calculate the hash with:
   # nix --extra-experimental-features nix-command hash convert --hash-algo sha256 "$(nix-prefetch-url https://github.com/HakanSeven12/OpenCADStudio/releases/download/v2026.37/OpenCADStudio-v2026.37-linux-x86_64.AppImage)"
   src = fetchurl {
     url =
       "https://github.com/HakanSeven12/OpenCADStudio/releases/download/${version}/OpenCADStudio-${version}-linux-x86_64.AppImage";
-    hash = "sha256-PAzEK7cmbtZ6GlvnVI7ZVNOVGkyIZ77ShA6anGhbM3o=";
+    hash = "sha256-Zk4nvYui1HJptaO8yCTeTYMY2Rr7Z5qWPgarij4AHbE=";
   };
 
   appimageContents = appimageTools.extract { inherit pname version src; };

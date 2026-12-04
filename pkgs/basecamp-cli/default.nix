@@ -3,20 +3,23 @@
 
 buildGoModule.override { go = go_1_26; } (finalAttrs: {
   pname = "basecamp";
-  version = "0.13.2";
+  version = "0.31.0";
 
   src = fetchFromGitHub {
     owner = "basecamp";
     repo = "basecamp-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-w0W7pAnFU7YhhU1a9n5Mo1EFBcwzf+9VN+92OUbTKPA=";
+    hash = "sha256-/rlX+qZDoQ4aCT3+aeyx+8S6hRA8nyRQ1QhxOSaCjRs=";
   };
 
-  vendorHash = "sha256-c4rZUcSMSOew7u562pFyOCToDCEfg/35lORskjK1pCY=";
+  vendorHash = "sha256-FFQmX4jugjhNH29btDeowRu6MqP1tKzv21SiIux/zZw=";
 
   subPackages = [ "cmd/basecamp" ];
 
-  ldflags = [ "-s" "-w" "-X internal/version.Version=${finalAttrs.version}" ];
+  ldflags = [
+    "-s" "-w"
+    "-X github.com/basecamp/basecamp-cli/internal/version.Version=${finalAttrs.version}"
+  ];
 
   nativeBuildInputs = [ installShellFiles makeBinaryWrapper ];
 

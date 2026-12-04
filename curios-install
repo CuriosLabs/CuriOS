@@ -43,9 +43,8 @@ DISK_LUKS_KEY=""
 GPU_VENDOR_DETECTED=""
 GPU_INSTALL=0
 CONFIRM_INSTALL=0
+OPTION_SECURE_BOOT=false
 AMD64_INSTALL=1
-RPI4_INSTALL=0
-RPI5_INSTALL=0
 NIXOS_CONFIG_DIR="/mnt/etc/nixos"
 DO_DOTFILES_INSTALL=1
 VERBOSE=0
@@ -180,8 +179,6 @@ ${GREY}USAGE:${NC}
 
 ${GREY}OPTIONS:${NC}
   ${GREY}-h, --help${NC}         Print this message.
-  ${GREY}--rpi4${NC}             Raspberry PI 4 installation.
-  ${GREY}--rpi5${NC}             Raspberry PI 5 installation (experimental).
   ${GREY}-v, --verbose${NC}      Print more information.
   ${GREY}--reporting${NC}        Print Nix store plan (ISO vs cache vs compile).
   ${GREY}--version${NC}          Print version number and exit."
@@ -189,7 +186,7 @@ ${GREY}OPTIONS:${NC}
 }
 
 #------------- Scripts arguments parse options
-ARGS=$(getopt --longoptions="verbose,version,reporting,rpi4,rpi5,help" --options ":hv" --name "$0" -- "$@")
+ARGS=$(getopt --longoptions="verbose,version,reporting,help" --options ":hv" --name "$0" -- "$@")
 eval set -- "$ARGS"
 
 while true; do
@@ -207,20 +204,6 @@ while true; do
     ;;
   --reporting)
     REPORT_PLAN=1
-    shift
-    ;;
-  --rpi4)
-    VERBOSE=1
-    AMD64_INSTALL=0
-    RPI4_INSTALL=1
-    RPI5_INSTALL=0
-    shift
-    ;;
-  --rpi5)
-    VERBOSE=1
-    AMD64_INSTALL=0
-    RPI4_INSTALL=0
-    RPI5_INSTALL=1
     shift
     ;;
   --)
@@ -241,10 +224,6 @@ fi
 if [[ $AMD64_INSTALL -eq 1 ]]; then
   CURIOS_INSTALL_PATH=$(dirname "$(realpath "$(which curios-install)")")
   CURIOS_SRC_PATH=$(realpath "$CURIOS_INSTALL_PATH"/../share/curios)
-elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-  CURIOS_INSTALL_PATH="."
-  CURIOS_SRC_PATH="."
-  NIXOS_CONFIG_DIR="/etc/nixos/"
 fi
 if [ $VERBOSE -eq 1 ]; then
   echo -e "Package store path: ${CURIOS_SRC_PATH}"
@@ -304,11 +283,6 @@ if [[ $AMD64_INSTALL -eq 1 ]]; then
   fi
   if ! available mkfs.fat; then
     echo -e "${RED}mkfs.fat command not found!${NC}"
-    exit 2
-  fi
-elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-  if ! available rpi-eeprom-update; then
-    echo -e "${RED}rpi-eeprom-update command not found!${NC}"
     exit 2
   fi
 fi
@@ -618,16 +592,16 @@ set_user_passwd() {
   if [ "${#password}" -le 5 ]; then
     display_error "Password is too short! It should be at least 6 characters long."
     set_user_passwd
+  elif ! [[ $password =~ ^[[:alnum:]]+$ ]]; then
+    display_error "Invalid password! It could only contain alphanumerical characters."
+    set_user_passwd
   elif [[ "$password" != "$confirm" ]]; then
     display_error "Password mismatch! Password and confirmation are different."
     set_user_passwd
   else
     HASHED_USER_PASSWD=$(mkpasswd -m yescrypt "$password")
-    if [[ $AMD64_INSTALL -eq 1 ]]; then
-      choose_disk
-    elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-      confirm_install
-    fi
+    DISK_LUKS_KEY=$password
+    choose_disk
   fi
 }
 
@@ -654,37 +628,12 @@ choose_disk() {
 }
 
 choose_disk_encryption() {
-  if gum confirm "Should your disk be fully encrypted (highly recommended)?"; then
-    echo "Enter your passphrase for the full disk encryption (8 characters minimum):"
-    if ! passphrase=$(gum input --password --placeholder "Passphrase"); then
-      choose_disk
-      return
-    fi
-
-    echo "Confirm your passphrase:"
-    if ! confirm=$(gum input --password --placeholder "Confirm Passphrase"); then
-      choose_disk_encryption
-      return
-    fi
-
-    if [ ${#passphrase} -le 7 ]; then
-      display_error "Passphrase is too short! It should be at least 8 characters long."
-      choose_disk_encryption
-    elif ! [[ $passphrase =~ ^[[:alnum:]]+$ ]]; then
-      display_error "Invalid passphrase! it could only contain alphanumerical characters."
-      choose_disk_encryption
-    elif [[ "$passphrase" != "$confirm" ]]; then
-      display_error "Passphrase mismatch! Passphrase and confirmation are different."
-      choose_disk_encryption
-    else
-      ENCRYPT_DISK=1
-      DISK_LUKS_KEY=$passphrase
-      hardware_detection_gpu
-    fi
+  if gum confirm "Should your disk be fully encrypted (highly recommended)? Your user password will be used as the encryption passphrase."; then
+    ENCRYPT_DISK=1
   else
     ENCRYPT_DISK=0
-    hardware_detection_gpu
   fi
+  hardware_detection_gpu
 }
 
 hardware_detection_gpu() {
@@ -708,6 +657,49 @@ hardware_detection_gpu() {
         GPU_INSTALL=0
       fi
     fi
+  fi
+  secure_boot_tpm2
+}
+
+#------------- Secure Boot with TPM2 detection
+secure_boot_tpm2() {
+  local SB_STATUS
+  local TPM2_STATUS
+  SB_STATUS=$(bootctl status 2>/dev/null | grep -i "^   Secure Boot:" | sed 's/.*Secure Boot: //' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' || true)
+  TPM2_STATUS=$(systemd-analyze has-tpm2 2>/dev/null | head -n 1)
+  if [ "$TPM2_STATUS" = "yes" ]; then
+    if [[ "$SB_STATUS" == *"setup"* ]]; then
+      if gum confirm "A TPM2 chip was detected. Would you like to enable Secure Boot with TPM2?"; then
+        OPTION_SECURE_BOOT=true
+      else
+        OPTION_SECURE_BOOT=false
+      fi
+    else
+      echo -e "${YELLOW}UEFI Secure Boot is NOT in Setup mode!${NC}"
+      echo ""
+      echo -e "To enable Secure Boot, you need to enter Setup Mode in your UEFI firmware."
+      echo -e "This usually involves:"
+      echo -e "  1. Rebooting the computer"
+      echo -e "  2. In the boot menu, select ${BLUE}Reboot Into Firmware Interface${NC}"
+      echo -e "  3. In the UEFI firmware, find the Secure Boot settings"
+      echo -e "  4. Select ${BLUE}Reset to Setup Mode${NC} ${YELLOW}OR${NC} ${BLUE}Windows UEFI mode${NC} ${YELLOW}AND${NC} clear all keys"
+      echo -e "  5. Save and exit, rebooting back to CuriOS installer."
+      echo ""
+      echo -e "${YELLOW}Important:${NC} Do not select 'Clear All Secure Boot Keys' on ThinkPad devices."
+      echo -e "Use 'Reset to Setup Mode' instead."
+      echo ""
+      echo -e "Once back in CuriOS installer, this script will complete the enrollment."
+      echo ""
+
+      if gum confirm --default=false "Reboot now to enter Firmware Setup or enable it later with curios-manager?"; then
+        systemctl reboot --firmware-setup
+      else
+        echo -e "${YELLOW}You can enable Secure Boot later with curios-manager.${NC}"
+        OPTION_SECURE_BOOT=false
+      fi
+    fi
+  else
+    OPTION_SECURE_BOOT=false
   fi
   confirm_install
 }
@@ -741,9 +733,8 @@ if [ $VERBOSE -eq 1 ]; then
   echo "disk LUKS key: $DISK_LUKS_KEY"
   echo "GPU hardware vendor: $GPU_VENDOR_DETECTED"
   echo "install GPU driver: $GPU_INSTALL"
+  echo "secure boot with TPM2: $OPTION_SECURE_BOOT"
   echo "x86_64 install: $AMD64_INSTALL"
-  echo "RPI4 install: $RPI4_INSTALL"
-  echo "RPI5 install: $RPI5_INSTALL"
   echo "NixOS config dir: $NIXOS_CONFIG_DIR"
   echo "report plan: $REPORT_PLAN"
   echo -e "${YELLOW}End of options.${NC}"
@@ -852,6 +843,9 @@ dotfiles_install() {
       chown -R 1000:1000 "$DIR"
     fi
   done
+  curios-dotfiles --lang "$SELECTED_LOCALE_CONSOLE" --upgrade "$SKEL_DIR"
+  chmod g+rX -R "$SKEL_DIR"
+  chmod o+rX -R "$SKEL_DIR"
   jq -n '{ "BrowserThemeColor": "#20252c" }' >"$BRAVE_THEMES_FILE"
   chown 1000:100 "$BRAVE_THEMES_FILE"
 }
@@ -982,31 +976,22 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
   if [ $VERBOSE -eq 1 ]; then
     lsblk -A -pdn -o NAME
   fi
-  if [[ $AMD64_INSTALL -eq 1 ]]; then
-    format_disk
-    echo -e "${GREEN}================================${NC}"
-    echo -e "${GREEN}================================${NC}"
-    echo -e "${BLUE}Mounting system...${NC}"
-    sleep 2s
-    if ! mountpoint -q /mnt; then
-      mount /dev/disk/by-label/nixos /mnt
-    fi
-    mkdir -p /mnt/boot
-    if ! mountpoint -q /mnt/boot; then
-      mount -o umask=077 /dev/disk/by-partlabel/ESP /mnt/boot
-    fi
-    if [[ $(swapon -s | wc -l) -eq 1 ]]; then
-      swapon /dev/disk/by-label/swap
-    fi
-    mkdir -p /mnt/home
-  elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-    echo -e "${GREEN}================================${NC}"
-    echo -e "${GREEN}================================${NC}"
-    echo -e "${BLUE}Mounting RPI system...${NC}"
-    mount /dev/disk/by-label/FIRMWARE /mnt
-    # Updating RPI firmware
-    BOOTFS=/mnt rpi-eeprom-update -d -a
+  format_disk
+  echo -e "${GREEN}================================${NC}"
+  echo -e "${GREEN}================================${NC}"
+  echo -e "${BLUE}Mounting system...${NC}"
+  sleep 2s
+  if ! mountpoint -q /mnt; then
+    mount /dev/disk/by-label/nixos /mnt
   fi
+  mkdir -p /mnt/boot
+  if ! mountpoint -q /mnt/boot; then
+    mount -o umask=077 /dev/disk/by-partlabel/ESP /mnt/boot
+  fi
+  if [[ $(swapon -s | wc -l) -eq 1 ]]; then
+    swapon /dev/disk/by-label/swap
+  fi
+  mkdir -p /mnt/home
 
   if [ $VERBOSE -eq 1 ]; then
     lsblk -A -lo NAME,SIZE,TYPE,MOUNTPOINTS,PARTLABEL,UUID
@@ -1015,11 +1000,7 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
   echo -e "${GREEN}================================${NC}"
   echo -e "${GREEN}================================${NC}"
   echo -e "${BLUE}Create basic configuration...${NC}"
-  if [[ $AMD64_INSTALL -eq 1 ]]; then
-    nixos-generate-config --root /mnt --no-filesystems
-  elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-    nixos-generate-config --no-filesystems
-  fi
+  nixos-generate-config --root /mnt --no-filesystems
 
   echo -e "${GREEN}================================${NC}"
   echo -e "${GREEN}================================${NC}"
@@ -1033,6 +1014,8 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
   install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/desktop-apps/ "$CURIOS_SRC_PATH"/modules/desktop-apps/*.svg
   install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/filesystems/ "$CURIOS_SRC_PATH"/modules/filesystems/*.nix
   install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/hardened/ "$CURIOS_SRC_PATH"/modules/hardened/*.nix
+  install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/hardened/apparmor.d/ "$CURIOS_SRC_PATH"/modules/hardened/apparmor.d/*.nix
+  install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/hardened/apparmor.d/profiles/ "$CURIOS_SRC_PATH"/modules/hardened/apparmor.d/profiles/*.nix
   install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/hardware/ "$CURIOS_SRC_PATH"/modules/hardware/*.nix
   install -D -m 644 -t "$NIXOS_CONFIG_DIR"/modules/platforms/ "$CURIOS_SRC_PATH"/modules/platforms/*.nix
   for pkg in "$CURIOS_SRC_PATH"/pkgs/*; do install -D -m 644 -t "$NIXOS_CONFIG_DIR"/pkgs/"$(basename "$pkg")"/ "$pkg"/*; done
@@ -1052,47 +1035,23 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
     '.curios.system.i18n.locale = $locale | .curios.system.keyboard = $kbd | .curios.system.timeZone = $tz | .curios.system.hostname = $host' \
     "$NIXOS_CONFIG_DIR"/modules.json >/tmp/modules.json && mv /tmp/modules.json "$NIXOS_CONFIG_DIR"/modules.json
   # platform settings:
-  OPTION_PLATFORM_RPI4=false
-  OPTION_PLATFORM_RPI5=false
   OPTION_PLATFORM_AMD64=true
   OPTION_BOOTEFI=true
   OPTION_FS_LUKS=true
   OPTION_FS_MINI=false
-  if [ $AMD64_INSTALL -eq 1 ]; then
-    OPTION_PLATFORM_RPI4=false
-    OPTION_PLATFORM_RPI5=false
-    OPTION_PLATFORM_AMD64=true
-    OPTION_BOOTEFI=true
-    # filesystems settings:
-    if [ $ENCRYPT_DISK -eq 1 ]; then
-      OPTION_FS_LUKS=true
-      OPTION_FS_MINI=false
-    else
-      OPTION_FS_LUKS=false
-      OPTION_FS_MINI=true
-    fi
-  elif [ $RPI4_INSTALL -eq 1 ]; then
-    OPTION_PLATFORM_RPI4=true
-    OPTION_PLATFORM_RPI5=false
-    OPTION_PLATFORM_AMD64=false
-    OPTION_BOOTEFI=false
-    OPTION_FS_LUKS=false
+  # filesystems settings:
+  if [ $ENCRYPT_DISK -eq 1 ]; then
+    OPTION_FS_LUKS=true
     OPTION_FS_MINI=false
-  elif [ $RPI5_INSTALL -eq 1 ]; then
-    OPTION_PLATFORM_RPI4=false
-    OPTION_PLATFORM_RPI5=true
-    OPTION_PLATFORM_AMD64=false
-    OPTION_BOOTEFI=false
+  else
     OPTION_FS_LUKS=false
-    OPTION_FS_MINI=false
+    OPTION_FS_MINI=true
   fi
-  jq --argjson rpi4 "$OPTION_PLATFORM_RPI4" \
-    --argjson rpi5 "$OPTION_PLATFORM_RPI5" \
-    --argjson amd64 "$OPTION_PLATFORM_AMD64" \
+  jq --argjson amd64 "$OPTION_PLATFORM_AMD64" \
     --argjson efi "$OPTION_BOOTEFI" \
     --argjson luks "$OPTION_FS_LUKS" \
     --argjson mini "$OPTION_FS_MINI" \
-    '.curios.platform.amd64.enable = $amd64 | .curios.platform.rpi4.enable = $rpi4 | .curios.platform.rpi5.enable = $rpi5 | .curios.bootefi.enable = $efi | .curios.filesystems.luks.enable = $luks | .curios.filesystems.minimal.enable = $mini' \
+    '.curios.platform.amd64.enable = $amd64 | .curios.bootefi.enable = $efi | .curios.filesystems.luks.enable = $luks | .curios.filesystems.minimal.enable = $mini' \
     "$NIXOS_CONFIG_DIR"/modules.json >/tmp/modules.json && mv /tmp/modules.json "$NIXOS_CONFIG_DIR"/modules.json
   # GPU settings:
   OPTION_GPU_AMD=false
@@ -1117,21 +1076,10 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
     --argjson kernelLatest "$OPTION_KERNEL_LATEST" \
     '.curios.hardware.amdGpu.enable = $gpuAmd | .curios.hardware.intelGpu.enable = $gpuIntel | .curios.hardware.nvidiaGpu.enable = $gpuNvidia | .curios.bootefi.kernel.latest = $kernelLatest' \
     "$NIXOS_CONFIG_DIR"/modules.json >/tmp/modules.json && mv /tmp/modules.json "$NIXOS_CONFIG_DIR"/modules.json
-
-  # Set platform-specific module import
-  if [ $AMD64_INSTALL -eq 1 ]; then
-    sed -i 's|imports = \[.*\]|imports = [ ./amd64.nix ]|' "$NIXOS_CONFIG_DIR"/modules/platforms/default.nix
-  elif [ $RPI4_INSTALL -eq 1 ]; then
-    sed -i 's|imports = \[.*\]|imports = [ ./rpi4.nix ]|' "$NIXOS_CONFIG_DIR"/modules/platforms/default.nix
-  elif [ $RPI5_INSTALL -eq 1 ]; then
-    sed -i 's|imports = \[.*\]|imports = [ ./rpi5.nix ]|' "$NIXOS_CONFIG_DIR"/modules/platforms/default.nix
-  fi
-
-  # Remove some default pkgs on Raspberry PI platforms
-  if [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-    jq '.curios.desktop.ai.cursor.enable = false | .curios.desktop.ai.lmstudio.enable = false | .curios.desktop.devops.editor.opencode.enable = false | .curios.desktop.devops.editor.zed.enable = false | .curios.desktop.office.onlyoffice.desktopeditors.enable = false' \
-      "$NIXOS_CONFIG_DIR"/modules.json >/tmp/modules.json && mv /tmp/modules.json "$NIXOS_CONFIG_DIR"/modules.json
-  fi
+  # Secure Boot with TPM2 settings:
+  jq --argjson secureBoot "$OPTION_SECURE_BOOT" \
+    '.curios.bootefi.lanzaboote.enable = $secureBoot | .curios.security.tpm2.enable = $secureBoot | .curios.security.tpm2.integrityCheck = $secureBoot | .curios.security.tpm2.measuredBoot = $secureBoot' \
+    "$NIXOS_CONFIG_DIR"/modules.json >/tmp/modules.json && mv /tmp/modules.json "$NIXOS_CONFIG_DIR"/modules.json
 
   echo -e "${GREEN}================================${NC}"
   echo -e "${GREEN}================================${NC}"
@@ -1153,31 +1101,16 @@ if [ $CONFIRM_INSTALL -eq 1 ]; then
     report_nix_store_plan
   fi
   set -o pipefail
-  if [[ $AMD64_INSTALL -eq 1 ]]; then
-    if [ $REPORT_PLAN -eq 1 ]; then
-      if ! nixos-install --cores 0 --no-root-passwd 2>&1 | tee -a /tmp/curios-install-nix.log; then
-        persist_install_logs
-        echo -e "${RED}nixos-install failed! See /tmp/curios-install-nix.log${NC}"
-        exit 1
-      fi
-    else
-      if ! nixos-install --cores 0 --no-root-passwd; then
-        echo -e "${RED}nixos-install failed!${NC}"
-        exit 1
-      fi
+  if [ $REPORT_PLAN -eq 1 ]; then
+    if ! nixos-install --cores 0 --no-root-passwd 2>&1 | tee -a /tmp/curios-install-nix.log; then
+      persist_install_logs
+      echo -e "${RED}nixos-install failed! See /tmp/curios-install-nix.log${NC}"
+      exit 1
     fi
-  elif [[ $RPI4_INSTALL -eq 1 || $RPI5_INSTALL -eq 1 ]]; then
-    if [ $REPORT_PLAN -eq 1 ]; then
-      if ! nixos-rebuild boot 2>&1 | tee -a /tmp/curios-install-nix.log; then
-        persist_install_logs
-        echo -e "${RED}nixos-rebuild failed! See /tmp/curios-install-nix.log${NC}"
-        exit 1
-      fi
-    else
-      if ! nixos-rebuild boot; then
-        echo -e "${RED}nixos-rebuild failed!${NC}"
-        exit 1
-      fi
+  else
+    if ! nixos-install --cores 0 --no-root-passwd; then
+      echo -e "${RED}nixos-install failed!${NC}"
+      exit 1
     fi
   fi
   set +o pipefail

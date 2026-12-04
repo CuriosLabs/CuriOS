@@ -8,6 +8,7 @@
 let
   curios-sources = pkgs.callPackage ../pkgs/curios-sources { };
   curios-dotfiles = pkgs.callPackage ../pkgs/curios-dotfiles { };
+  lanzaboote = pkgs.callPackage ../pkgs/lanzaboote { };
   seedSystem = (import "${pkgs.path}/nixos" {
     configuration = ./iso-seed.nix;
   }).config.system.build.toplevel;
@@ -27,7 +28,10 @@ in {
 
   # Default CuriOS closure (COSMIC, applet, Brave, …) for nixos-install to copy
   # from the live store instead of compiling on the target.
-  isoImage.storeContents = [ seedSystem ];
+  # lzbt + fwupd cover the extra closure needed when the user enables Secure
+  # Boot (Lanzaboote) during installation: lzbt is built from source and is
+  # not in any binary cache, so it must come from the ISO store.
+  isoImage.storeContents = [ seedSystem lanzaboote.package pkgs.fwupd ];
   isoImage.squashfsCompression = "zstd -Xcompression-level 6";
 
   # Enabling or disabling modules:

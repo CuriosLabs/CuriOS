@@ -8,7 +8,7 @@
 { lib, stdenvNoCC }:
 stdenvNoCC.mkDerivation {
   pname = "curios-sources";
-  version = "26.05.10";
+  version = "26.11";
 
   src = lib.fileset.toSource {
     root = ../../.;
@@ -38,6 +38,8 @@ stdenvNoCC.mkDerivation {
     install -D -m 644 -t $out/share/curios/modules/desktop-apps/ modules/desktop-apps/*.svg
     install -D -m 644 -t $out/share/curios/modules/filesystems/ modules/filesystems/*.nix
     install -D -m 644 -t $out/share/curios/modules/hardened/ modules/hardened/*.nix
+    install -D -m 644 -t $out/share/curios/modules/hardened/apparmor.d/ modules/hardened/apparmor.d/*.nix
+    install -D -m 644 -t $out/share/curios/modules/hardened/apparmor.d/profiles/ modules/hardened/apparmor.d/profiles/*.nix
     install -D -m 644 -t $out/share/curios/modules/hardware/ modules/hardware/*.nix
     install -D -m 644 -t $out/share/curios/modules/platforms/ modules/platforms/*.nix
 
@@ -47,8 +49,7 @@ stdenvNoCC.mkDerivation {
     install -D -m 644 -t $out/share/curios/pkgs/curios-manager-applet/ pkgs/curios-manager-applet/default.nix
     install -D -m 600 -t $out/share/curios/pkgs/curios-manager-applet/ pkgs/curios-manager-applet/Cargo.lock
     install -D -m 644 -t $out/share/curios/pkgs/electrum/ pkgs/electrum/default.nix
-    install -D -m 644 -t $out/share/curios/pkgs/lm-studio/ pkgs/lm-studio/default.nix
-    install -D -m 644 -t $out/share/curios/pkgs/lm-studio-bionic/ pkgs/lm-studio-bionic/default.nix
+    install -D -m 644 -t $out/share/curios/pkgs/lanzaboote/ pkgs/lanzaboote/default.nix
     install -D -m 644 -t $out/share/curios/pkgs/opencadstudio/ pkgs/opencadstudio/default.nix
 
     runHook postInstall
