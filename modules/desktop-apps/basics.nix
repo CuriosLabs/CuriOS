@@ -2,25 +2,7 @@
 
 { config, lib, pkgs, ... }:
 
-let
-  lmstudioApp = pkgs.callPackage ../../pkgs/lm-studio { };
-  lmstudioBionicApp = pkgs.callPackage ../../pkgs/lm-studio-bionic { };
-  curiosDocsWebapp = import ./webapp-curios-docs.nix { inherit pkgs lib; };
-  voxtypeHasGpu =
-    (lib.attrByPath [ "curios" "hardware" "nvidiaGpu" "enable" ] false config)
-    || (lib.attrByPath [ "curios" "hardware" "amdGpu" "enable" ] false config);
-  voxtypePkg = if voxtypeHasGpu then pkgs.voxtype-vulkan else pkgs.voxtype;
-  voxtypeSetupScript = pkgs.writeShellApplication {
-    name = "voxtype-setup";
-    runtimeInputs = [ pkgs.curl voxtypePkg ];
-    text = ''
-      mkdir -p "$HOME/.config/voxtype"
-      rm -f "$HOME/.config/voxtype/config.toml"
-      cp /etc/voxtype/config.toml "$HOME/.config/voxtype/config.toml"
-      chmod u+w "$HOME/.config/voxtype/config.toml"
-      /run/current-system/sw/bin/voxtype setup --download
-    '';
-  };
+let curiosDocsWebapp = import ./webapp-curios-docs.nix { inherit pkgs lib; };
 in {
   # Declare options
   options = {
@@ -212,6 +194,11 @@ in {
           default = false;
           description = "Flameshot screenshot tool.";
         };
+        hex.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Hex - Local voice dictation app.";
+        };
         keepassxc.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -223,36 +210,35 @@ in {
           description =
             "LocalSend - Cross-platform file sharing on your local network.";
         };
+        # DEPRECATED: replaced by `hex` (pkgs.anomaly-hex). Options kept so
+        # existing modules.json files keep evaluating; they no longer do anything.
         voxtype = {
           enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description =
-              "Voxtype local voice-to-text (Vulkan when AMD/NVIDIA GPU is enabled).";
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "DEPRECATED";
           };
           audiofeedback = {
             enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description =
-                "Voxtype audio feedback when recording starts and stops.";
+              type = lib.types.nullOr lib.types.bool;
+              default = null;
+              description = "DEPRECATED";
             };
             volume = lib.mkOption {
               type = lib.types.numbers.between 0.0 1.0;
               default = 0.3;
-              description = "Voxtype audio feedback volume (0.0 to 1.0).";
+              description = "DEPRECATED";
             };
           };
           model = lib.mkOption {
             type = lib.types.enum [ "tiny" "base" "medium" "large-v3" ];
             default = "base";
-            description = "Whisper model (multilingual).";
+            description = "DEPRECATED";
           };
           notifications = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description =
-              "Voxtype notification when recording starts and stops.";
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "DEPRECATED";
           };
         };
       };
@@ -328,9 +314,9 @@ in {
         ++ lib.optionals config.curios.desktop.ai.grok.enable
         [ (import ./webapp-grok.nix) ] ++ lib.optionals
         (config.curios.desktop.ai.lmstudio.enable
-          && config.curios.platform.amd64.enable) [ lmstudioApp ]
+          && config.curios.platform.amd64.enable) [ pkgs.lmstudio ]
         ++ lib.optionals (config.curios.desktop.ai.lmstudio.bionic
-          && config.curios.platform.amd64.enable) [ lmstudioBionicApp ]
+          && config.curios.platform.amd64.enable) [ pkgs.lmstudio-bionic ]
         ++ lib.optionals config.curios.desktop.ai.mistral.enable
         [ (import ./webapp-mistral.nix) ]
         ++ lib.optionals config.curios.desktop.browser.brave.enable
@@ -363,8 +349,17 @@ in {
         [ pkgs.keepassxc ]
         ++ lib.optionals config.curios.desktop.utility.flameshot.enable
         [ pkgs.flameshot ]
-        ++ lib.optionals config.curios.desktop.utility.voxtype.enable
-        [ voxtypePkg ];
+        ++ lib.optionals config.curios.desktop.utility.hex.enable [
+          pkgs.anomaly-hex
+          # Hex's own XDG autostart entry (launch at login) execs the *unwrapped*
+          # binary (.hex-wrapped), so the nixpkgs wrapper's PATH is not applied
+          # at login. Ship wtype system-wide so Hex always finds it on PATH and
+          # uses the virtual-keyboard paste path instead of the RemoteDesktop
+          # portal (keyboard-permission popup on COSMIC; its single-use restore
+          # token also broke paste after reboot). wl-clipboard/curl/ffmpeg are
+          # already system-wide.
+          pkgs.wtype
+        ];
 
       # Brave group policy examples
       # See: https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy
@@ -407,56 +402,6 @@ in {
               }
             '';
           };
-        "voxtype/config.toml" =
-          lib.mkIf config.curios.desktop.utility.voxtype.enable {
-            text = ''
-              state_file = "auto"
-
-              [hotkey]
-              enabled = false
-              mode = "toggle"
-
-              [audio]
-              device = "default"
-              sample_rate = 16000
-              max_duration_secs = 60
-
-              [audio.feedback]
-              enabled = ${
-                lib.boolToString
-                config.curios.desktop.utility.voxtype.audiofeedback.enable
-              }
-              theme = "default"
-              volume = ${
-                lib.toString
-                config.curios.desktop.utility.voxtype.audiofeedback.volume
-              }
-
-              [whisper]
-              model = "${config.curios.desktop.utility.voxtype.model}"
-              language = "auto"
-              translate = false
-              on_demand_loading = false
-              # context_window_optimization = true
-
-              [output]
-              mode = "type"
-              fallback_to_clipboard = true
-              type_delay_ms = 0
-              pre_type_delay_ms = 100
-
-              [output.notification]
-              on_recording_start = ${
-                lib.boolToString
-                config.curios.desktop.utility.voxtype.notifications
-              }
-              on_recording_stop = ${
-                lib.boolToString
-                config.curios.desktop.utility.voxtype.notifications
-              }
-              on_transcription = false
-            '';
-          };
       };
       # Add Bitwarden browser extension to Brave
       # See: https://chromeenterprise.google/policies/#ExtensionSettings
@@ -488,10 +433,12 @@ in {
           lib.mkDefault config.curios.desktop.vpn.tailscale.useRoutingFeatures;
       };
       # Mullvad VPN
+      # nixos-unstable split the daemon out of pkgs.mullvad-vpn (GUI-only now),
+      # so don't override `package`: module defaults are pkgs.mullvad (daemon/CLI)
+      # and, with gui.enable, pkgs.mullvad-vpn (GUI).
       mullvad-vpn = {
         enable = lib.mkDefault config.curios.desktop.vpn.mullvad.enable;
-        # pkgs.mullvad-vpn for CLI and GUI - pkgs.mullvad for only CLI
-        package = pkgs.mullvad-vpn;
+        gui.enable = lib.mkDefault config.curios.desktop.vpn.mullvad.enable;
       };
     };
 
@@ -513,23 +460,6 @@ in {
             TimeoutStopSec = 10;
           };
         };
-        services.voxtype =
-          lib.mkIf config.curios.desktop.utility.voxtype.enable {
-            description = "Voxtype voice-to-text daemon";
-            wantedBy = [ "graphical-session.target" ];
-            wants = [ "graphical-session.target" ];
-            after = [ "graphical-session.target" ];
-            path = [ pkgs.curl ];
-            serviceConfig = {
-              Type = "simple";
-              ExecStartPre = "${voxtypeSetupScript}/bin/voxtype-setup";
-              ExecStart = "${voxtypePkg}/bin/voxtype daemon";
-              Restart = "on-failure";
-              RestartSec = 5;
-              TimeoutStartSec = 600;
-              TimeoutStopSec = 10;
-            };
-          };
       };
     };
 

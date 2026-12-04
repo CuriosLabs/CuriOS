@@ -8,13 +8,11 @@
       "kernel": {
         "latest": true
       },
-      "limine": {
-        "enable": true,
-        "resolution": "1920x1080",
-        "secureBoot": {
-          "enable": false,
-          "firmware": true
-        }
+      "lanzaboote": {
+        "enable": false,
+        "pkiBundle": "/var/lib/sbctl",
+        "includeFirmwareBuiltinKeys": false,
+        "includeMicrosoftKeys": true
       }
     },
     "core": {
@@ -258,7 +256,11 @@
             "enable": false
           }
         },
-        "finance": {},
+        "finance": {
+          "homebank": {
+            "enable": true
+          }
+        },
         "libreoffice": {
           "enable": false
         },
@@ -345,20 +347,14 @@
         "flameshot": {
           "enable": false
         },
+        "hex": {
+          "enable": true
+        },
         "keepassxc": {
           "enable": false
         },
         "localsend": {
           "enable": true
-        },
-        "voxtype": {
-          "audiofeedback": {
-            "enable": true,
-            "volume": 0.3
-          },
-          "enable": true,
-          "model": "base",
-          "notifications": true
         }
       },
       "vpn": {
@@ -409,11 +405,11 @@
           "rule39": true
         },
         "reinforced": {
-          "enable": false,
+          "enable": true,
           "rule7": false,
           "rule10": false,
           "rule39": false,
-          "rule45": false
+          "rule45": true
         }
       },
       "apparmor-profiles": {
@@ -517,7 +513,8 @@
       }
     },
     "networking": {
-      "enable": true
+      "enable": true,
+      "useGlobalDns": true
     },
     "others": {
       "enable": true,
@@ -533,10 +530,10 @@
         "enable": true
       },
       "rpi4": {
-        "enable": false
+        "enable": null
       },
       "rpi5": {
-        "enable": false
+        "enable": null
       }
     },
     "security": {
@@ -550,6 +547,11 @@
       "keyringProvider": "gnome-keyring",
       "luksFido2": {
         "enable": false
+      },
+      "tpm2": {
+        "enable": false,
+        "integrityCheck": false,
+        "measuredBoot": false
       }
     },
     "services": {
@@ -582,6 +584,9 @@
         "quantum-max": 2048
       },
       "printing": {
+        "enable": true
+      },
+      "resolved": {
         "enable": true
       },
       "sshd": {
