@@ -14,6 +14,15 @@
   };
 
   config = lib.mkIf config.curios.filesystems.luks.enable {
+    # Only one filesystem layout can be installed on the machine: it is
+    # chosen by curios-install during the installation (LUKS+LVM or minimal).
+    assertions = [{
+      assertion = !(config.curios.filesystems.luks.enable
+        && config.curios.filesystems.minimal.enable);
+      message =
+        "Enable only one of curios.filesystems.luks.enable or curios.filesystems.minimal.enable (only one filesystem layout can be installed on the machine - it is chosen by curios-install during installation).";
+    }];
+
     boot.initrd.kernelModules =
       [ "dm-snapshot" "cryptd" ]
       ++ lib.optionals config.curios.security.luksFido2.enable [ "hid" "usbhid" "hid_generic" ];
