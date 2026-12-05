@@ -70,6 +70,14 @@
 
   # Declare configuration
   config = lib.mkIf config.curios.virtualisation.enable {
+    # Docker and Podman both provide a Docker-compatible container runtime
+    # and manage the same system resources: only one can be enabled at a time.
+    assertions = [{
+      assertion = !(config.curios.virtualisation.docker.enable
+        && config.curios.virtualisation.podman.enable);
+      message =
+        "Enable only one of curios.virtualisation.docker.enable or curios.virtualisation.podman.enable (both provide a Docker-compatible container runtime and would conflict).";
+    }];
     virtualisation = {
       # Docker
       # See https://wiki.nixos.org/wiki/Docker for more settings.
