@@ -56,44 +56,58 @@ in {
     };
   };
 
-  config = lib.mkIf
-    (config.curios.bootefi.enable && config.curios.bootefi.lanzaboote.enable) {
-      boot = {
-        lanzaboote = {
-          enable = true;
-          # Allow unsigned install during nixos-install (keys don't exist yet).
-          # Keys will be generated and enrolled on first boot.
-          allowUnsigned = builtins.pathExists "/mnt/etc/nixos";
-          autoGenerateKeys.enable = true;
-          autoEnrollKeys = {
+  config = lib.mkMerge [
+    {
+      # Lanzaboote replaces the EFI bootloader and is only applied when
+      # curios.bootefi.enable is also true (see the mkIf below): without it,
+      # no bootloader would be configured at all, so fail early instead of
+      # silently ignoring curios.bootefi.lanzaboote.enable.
+      assertions = [{
+        assertion = !config.curios.bootefi.lanzaboote.enable
+          || config.curios.bootefi.enable;
+        message =
+          "curios.bootefi.lanzaboote.enable = true requires curios.bootefi.enable = true (Lanzaboote replaces the systemd-boot EFI bootloader and cannot be enabled on its own).";
+      }];
+    }
+    (lib.mkIf (config.curios.bootefi.enable
+      && config.curios.bootefi.lanzaboote.enable) {
+        boot = {
+          lanzaboote = {
             enable = true;
-            autoReboot = true; # Reboot to enroll keys in firmware
-            includeFirmwareBuiltinKeys =
-              config.curios.bootefi.lanzaboote.includeFirmwareBuiltinKeys;
-            includeMicrosoftKeys =
-              config.curios.bootefi.lanzaboote.includeMicrosoftKeys;
+            # Allow unsigned install during nixos-install (keys don't exist yet).
+            # Keys will be generated and enrolled on first boot.
+            allowUnsigned = builtins.pathExists "/mnt/etc/nixos";
+            autoGenerateKeys.enable = true;
+            autoEnrollKeys = {
+              enable = true;
+              autoReboot = true; # Reboot to enroll keys in firmware
+              includeFirmwareBuiltinKeys =
+                config.curios.bootefi.lanzaboote.includeFirmwareBuiltinKeys;
+              includeMicrosoftKeys =
+                config.curios.bootefi.lanzaboote.includeMicrosoftKeys;
+            };
+            inherit (config.curios.bootefi.lanzaboote) pkiBundle;
+            configurationLimit = 4;
+            measuredBoot = {
+              enable = true;
+              # PCR 0 = firmware code, 4 = bootloader, 7 = Secure Boot state
+              # PCR 1,2,3 may be flaky on some hardware
+              pcrs = [ 0 4 7 ];
+            };
+            # Provide lzbt package from lanzaboote sources (no overlay in v1.2.0)
+            inherit (lanzaboote) package;
           };
-          inherit (config.curios.bootefi.lanzaboote) pkiBundle;
-          configurationLimit = 4;
-          measuredBoot = {
-            enable = true;
-            # PCR 0 = firmware code, 4 = bootloader, 7 = Secure Boot state
-            # PCR 1,2,3 may be flaky on some hardware
-            pcrs = [ 0 4 7 ];
+
+          # Lanzaboote replaces both systemd-boot and Limine
+          loader = {
+            systemd-boot.enable = lib.mkForce false;
+            limine.enable = lib.mkForce false;
           };
-          # Provide lzbt package from lanzaboote sources (no overlay in v1.2.0)
-          inherit (lanzaboote) package;
         };
 
-        # Lanzaboote replaces both systemd-boot and Limine
-        loader = {
-          systemd-boot.enable = lib.mkForce false;
-          limine.enable = lib.mkForce false;
-        };
-      };
-
-      # fwupd for updating UEFI db with latest Microsoft certificates (real hardware).
-      # Usage: sudo fwupdmgr refresh && sudo fwupdmgr update
-      environment.systemPackages = [ pkgs.fwupd ];
-    };
+        # fwupd for updating UEFI db with latest Microsoft certificates (real hardware).
+        # Usage: sudo fwupdmgr refresh && sudo fwupdmgr update
+        environment.systemPackages = [ pkgs.fwupd ];
+      })
+  ];
 }
