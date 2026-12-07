@@ -25,13 +25,14 @@
       retroarchFree.enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "RetroArch with libRetro cores.";
+        description = "RetroArch with free (libre-licensed) libretro cores.";
       };
-      #retroarchFull.enable = lib.mkOption {
-      #  type = lib.types.bool;
-      #  default = false;
-      #  description = "libRetro RetroArch full version.";
-      #};
+      retroarchFull.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description =
+          "RetroArch with all libretro cores, including non-free licenses.";
+      };
       steam = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -51,6 +52,14 @@
 
   # Declare configuration
   config = lib.mkIf config.curios.desktop.gaming.enable {
+    # retroarch-free and retroarch-full both provide the "retroarch" binary:
+    # only one of them can be enabled at a time.
+    assertions = [{
+      assertion = !(config.curios.desktop.gaming.retroarchFree.enable
+        && config.curios.desktop.gaming.retroarchFull.enable);
+      message =
+        "Enable only one of curios.desktop.gaming.retroarchFree.enable or curios.desktop.gaming.retroarchFull.enable (both ship the 'retroarch' binary).";
+    }];
     # Activate ntsync Linux kernel module
     # for proton-ge 10-9+ / Linux kernel 6.14.2+ - Note: LTS kernel is now 6.18+
     boot.kernelModules = [ "ntsync" ];
@@ -90,11 +99,16 @@
           package = pkgs.steam;
           appendExtraArgs = [ "--bigpicture" ];
         }))
-    ] ++ lib.optionals config.curios.desktop.gaming.heroic.enable
-      [ pkgs.heroic ]
-      ++ lib.optionals config.curios.desktop.gaming.retroarchFree.enable [
-        pkgs.retroarch
-        pkgs.retroarch-joypad-autoconfig
-      ];
+    ] ++ lib.optionals config.curios.desktop.gaming.heroic.enable [
+      pkgs.heroic
+    ]
+    # pkgs.retroarch is the bare frontend with NO cores: use retroarch-free
+    # (libre cores only) or retroarch-full (all cores). Both wrappers embed
+    # the cores, assets, core-info files and joypad autoconfig paths via a
+    # declarative retroarch.cfg, so no extra packages are needed here.
+      ++ lib.optionals config.curios.desktop.gaming.retroarchFree.enable
+      [ pkgs.retroarch-free ]
+      ++ lib.optionals config.curios.desktop.gaming.retroarchFull.enable
+      [ pkgs.retroarch-full ];
   };
 }

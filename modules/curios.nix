@@ -51,6 +51,7 @@ in {
       # CuriOS Git repository allowed signing keys
       etc."curios/allowed_signers".text = ''
         david@curioslabs.dev namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIMCcTnhyf/ug309CiILdhbalLyvbGa4k67x/K/ZokmARAAAAGXNzaDpjdXJpb3Mtc2lnbmluZy0yMDI2MDk=
+        david@curioslabs.dev namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIMgRpFeLWuUsGfnVP+Y8t/o1giE0VyosynZAA6sEdG8jAAAAIHNzaDpjdXJpb3Mtc2lnbmluZy1iYWNrdXAtMjAyNjEy
       '';
     };
   };

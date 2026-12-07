@@ -48,6 +48,12 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         check_which("steam-run")
         check_which("input-remapper-gtk")
 
+    with subtest("check-retroarch-cores-installed"):
+        # retroarch-free must ship actual libretro cores in its cores directory
+        # (regression test: pkgs.retroarch bare wrapper ships an empty cores dir)
+        machine.succeed("test $(ls /run/current-system/sw/lib/retroarch/cores/*_libretro.so | wc -l) -gt 0")
+        machine.succeed("ls /run/current-system/sw/lib/retroarch/cores/ | grep -q fceumm")
+
     with subtest("check-steam-bigpicture-autostart"):
         # The makeAutostartItem creates a desktop file in /etc/xdg/autostart
         machine.succeed("test -f /run/current-system/sw/etc/xdg/autostart/steam.desktop")

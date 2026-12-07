@@ -87,8 +87,41 @@ To launch Steam in Big Picture mode when you log in to the desktop, also enable
 
 - **Heroic Games Launcher**: install and play games from the Epic Games Store,
   GOG, and Amazon (`curios.desktop.gaming.heroic.enable`).
-- **RetroArch**: libretro frontend, with cores and joystick autoconfiguration
-  (`curios.desktop.gaming.retroarchFree.enable`).
+- **RetroArch**: libretro frontend with cores and joystick autoconfiguration:
+  - `curios.desktop.gaming.retroarchFree.enable` installs `retroarch-free`
+    (all cores with libre licenses only).
+  - `curios.desktop.gaming.retroarchFull.enable` installs `retroarch-full`
+    (all cores, including non-free ones such as `snes9x`, `genesis-plus-gx`,
+    `fbalpha2012`). Enable only one of the two options: both ship the
+    `retroarch` binary.
+
+### RetroArch cores and ROMs
+
+The NixOS package `pkgs.retroarch` is the **bare frontend without any core**:
+ROMs cannot start with it. Always use `retroarch-free` or `retroarch-full`,
+which embed the cores in the read-only Nix store and point
+`libretro_directory` to them automatically (the in-app core downloader is
+disabled in these builds).
+
+Point RetroArch to your ROM folder once in `~/.config/retroarch/retroarch.cfg`:
+
+```text
+content_directory = "~/Documents/ROMs"
+```
+
+or launch a ROM directly from a terminal, e.g.:
+
+```bash
+retroarch -L fceumm_libretro.so "$HOME/Documents/ROMs/nes/Mega Man (Europe).nes"
+```
+
+Core file names end with `_libretro.so` and live in
+`/run/current-system/sw/lib/retroarch/cores/` (list them with
+`ls /run/current-system/sw/lib/retroarch/cores/`). A few useful ones:
+`fceumm`/`mesen` (NES), `bsnes`/`mesen` (SNES), `mgba` (GBA),
+`genesis-plus-gx` (Mega Drive, full only), `beetle-psx` (PS1),
+`mupen64plus`/`parallel-n64` (N64), `mame` (arcade), `citra` (3DS),
+`cap32` (Amstrad CPC).
 - **OpenRGB**: open-source RGB lighting control
   (`curios.desktop.gaming.openrgb.enable`).
 

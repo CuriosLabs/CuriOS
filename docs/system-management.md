@@ -164,6 +164,8 @@ Curi*OS* comes with multiple desktop themes that you can easily switch using
 2. Go to the `Themes` menu
 3. Browse the list of available themes using the arrow keys
 4. Press Enter to apply the selected theme
+5. Themes come from the [curios-themes](https://github.com/CuriosLabs/curios-themes)
+   Git repository, and can be upgraded from the `Upgrade` option in the main menu.
 
 Themes change the appearance of:
 
