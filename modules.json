@@ -29,7 +29,7 @@
     },
     "cosmic": {
       "enable": true,
-      "orca": false
+      "orca": true
     },
     "desktop": {
       "ai": {

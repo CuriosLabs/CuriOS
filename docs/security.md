@@ -161,8 +161,24 @@ To import the key on another computer, insert your YubiKey and run:
 cd ~/.ssh/ && ssh-keygen -K
 ```
 
-This will download the resident key from the YubiKey into the current
+This downloads the resident key reference from the YubiKey into the current
 `~/.ssh/` directory.
+
+> [!IMPORTANT]
+> What gets copied to the new machine is **not the private key** — the private
+> key never leaves the YubiKey. The downloaded file is only a **handle** (a
+> small reference containing the key's public part and its slot identifier on
+> the YubiKey). It is useless on its own: every SSH operation still requires
+> the physical YubiKey.
+
+> [!WARNING]
+> **The YubiKey must always be plugged in to use this SSH key.** If the key is
+> not inserted, SSH will fail with an error like "no authenticator found" or
+> "agent refused operation" — the handle file alone cannot authenticate. You
+> will also be asked for the YubiKey PIN and/or a touch for each use,
+> depending on the key's policy. Plan accordingly: never rely on this key for
+> a connection where you cannot physically plug in the YubiKey (for example
+> unattended scripts or servers you access without the key at hand).
 
 ### Listing credentials
 

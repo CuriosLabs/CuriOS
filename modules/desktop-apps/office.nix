@@ -179,6 +179,23 @@ in {
 
   # Declare configuration
   config = lib.mkIf config.curios.desktop.office.enable {
+    # nextcloud-client <= 35.0.x does not build with Qt >= 6.12: QFileInfo is only
+    # forward-declared via QFileIconProvider and must be included explicitly.
+    # Upstream fix: https://github.com/nextcloud/desktop/pull/11432
+    # Same patch as nixpkgs (aa6a30d, backported to release-26.11 in #598219).
+    # Applied idempotently so it stays harmless once nixpkgs ships a fixed version.
+    nixpkgs.overlays = lib.mkIf config.curios.desktop.office.nextcloud.enable [
+      (final: prev: {
+        nextcloud-client = prev.nextcloud-client.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            if ! grep -q '#include <QFileInfo>' src/gui/tray/asyncimageresponse.cpp; then
+              sed -i '/#include "trayimageutils.h"/a #include <QFileInfo>' src/gui/tray/asyncimageresponse.cpp
+            fi
+          '';
+        });
+      })
+    ];
+
     environment.systemPackages = [ pkgs.obsidian pkgs.joplin-desktop ]
       ++ lib.optionals config.curios.desktop.office.calibre.enable
       [ pkgs.calibre ]
