@@ -74,10 +74,7 @@ The primary method for installing Curi*OS* is by using a bootable ISO image.
 
    > [!IMPORTANT]
    > Always fetch `allowed_signers` (which embeds the release public key) from the
-   > GitHub repository — `raw.githubusercontent.com/CuriosLabs/CuriOS/master/allowed_signers` —
-   > or copy it from an already-installed Curi*OS* system, never from
-   > `iso.curioslabs.dev`: otherwise a compromised mirror could swap the signing
-   > key along with the ISO. To check the key out-of-band, compare the fingerprint
+   > GitHub repository. To check the key out-of-band, compare the fingerprint
    > published by CuriosLabs with `ssh-keygen -lf allowed_signers`.
    > The SHA256 check alone only proves integrity against accidental corruption,
    > the signature proves authenticity (it comes from the CuriosLabs release key).
