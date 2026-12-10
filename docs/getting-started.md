@@ -81,8 +81,8 @@ The primary method for installing Curi*OS* is by using a bootable ISO image.
    > published by CuriosLabs with `ssh-keygen -lf allowed_signers`.
    > The SHA256 check alone only proves integrity against accidental corruption,
    > the signature proves authenticity (it comes from the CuriosLabs release key).
-   > Release SBOMs (CycloneDX/SPDX) are on the GitHub release assets and are
-   > signed the same way (`<file>.sbom.cdx.json.sig`).
+   > Release SBOMs (CycloneDX/SPDX/CSV) are on the GitHub release assets, with
+   > their `.sbom.sha256` checksums.
 
 2. **Flash the ISO**: You can flash it to a USB drive using tools like [Etcher](https://etcher.balena.io/#download-etcher)
    OR on Linux you can try with `caligula`:

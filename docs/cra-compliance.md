@@ -117,7 +117,8 @@ the OpenSSF "CRA Readiness" checklist and OSPS Baseline level 1:
 - [x] Release signing with **OpenSSH `ssh-keygen -Y`** on a dedicated
   `mldsa44-ed25519` key (ML-DSA-44 + Ed25519 hybrid, FIPS 204 — post-quantum;
   needs OpenSSH ≥ 10.6). `just sign-iso` (called by `just publish`) signs the
-  ISO + SBOMs (`*.sig`, published on R2 next to the ISO and as GitHub assets).
+  ISO only (`<iso>.sig` on R2 next to the ISO); SBOM files are published as
+  GitHub release assets with their `.sbom.sha256` checksums.
   Same trust mechanism as the SSH commit verification in `curios-update`.
   Only `allowed_signers` (embeds the public key) is committed at the repo root;
   secret key + `.pub` gitignored, kept offline. Verify with:
@@ -126,8 +127,8 @@ the OpenSSF "CRA Readiness" checklist and OSPS Baseline level 1:
 - [x] SSH commit signature verification on `curios-update --upgrade` (aborts on
   unsigned commits — supply-chain protection against repo compromise, see
   [Architecture](architecture.md#commit-signature-verification))
-- [x] MFA enforced org-wide + branch protection (PR-only) on `master` and
-  `release/*`; `stable` allows direct SSH-signed commits by the maintainer only
+- [x] MFA enforced org-wide + branch protection (PR-only) on `master`.
+  `stable` allows direct SSH-signed commits by the maintainer only
 - [x] Post-quantum release signing via OpenSSH `mldsa44-ed25519` (see above);
   hardware dual-sign (`ed25519-sk`) once YubiKey PQC firmware is GA — later
 - [ ] OSPS Baseline L1 self-assessment — planned

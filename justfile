@@ -178,35 +178,23 @@ sbom-iso isoFilePath closure='':
   chmod 0444 "${isoFilename}.sbom.sha256"
   printf "\e[32m SBOM written to ./iso/%s.sbom.cdx.json (+ .spdx.json, .csv, .sha256)\e[0m\n" "${isoFilename}"
 
-# Sign the ISO and its SBOM files with OpenSSH (ssh-keygen -Y sign). Secret key: $CURIOS_SIGNING_KEY or ~/.ssh/curios-release-signing.
+# Sign the ISO with OpenSSH. Secret key: $CURIOS_SIGNING_KEY or ~/.ssh/curios-release-signing.
 sign-iso isoFilePath:
   #!/usr/bin/env bash
   set -euo pipefail
   key="${CURIOS_SIGNING_KEY:-$HOME/.ssh/curios-release-signing}"
   if [ ! -f "$key" ]; then
-    printf "\e[33m No signing key found (searched \$CURIOS_SIGNING_KEY and ~/.ssh/curios-release-signing) — skipping signatures.\e[0m\n"
+    printf "\e[33m No signing key found (searched \$CURIOS_SIGNING_KEY and ~/.ssh/curios-release-signing) — skipping signature.\e[0m\n"
     printf 'Generate one with: ssh-keygen -t mldsa44-ed25519 -f ~/.ssh/curios-release-signing -C curios-release-signing\n'
     exit 0
   fi
-  # If the key is passphrase-protected, load it into ssh-agent once (prompts for
-  # the passphrase a single time) so the signing loop below doesn't re-prompt per file.
-  fp=$(ssh-keygen -lf "$key" | awk '{print $2}')
-  if ! ssh-add -l 2>/dev/null | grep -qF "$fp"; then
-    ssh-add "$key" || printf '\e[33m ssh-add failed — ssh-keygen will prompt per file (or fail if non-interactive).\e[0m\n'
+  if [ ! -f "{{isoFilePath}}" ]; then
+    printf '\e[31m %s not found!\e[0m\n' "{{isoFilePath}}"
+    exit 1
   fi
-  isoFilename=$(basename "{{isoFilePath}}")
-  for f in \
-    "./iso/${isoFilename}" \
-    "./iso/${isoFilename}.sbom.cdx.json" \
-    "./iso/${isoFilename}.sbom.spdx.json" \
-    "./iso/${isoFilename}.sbom.csv" \
-    "./iso/${isoFilename}.sbom.sha256"
-  do
-    if [ -f "$f" ]; then
-      ssh-keygen -Y sign -f "$key" -n curios-release "$f"
-      printf "Signed %s -> %s.sig\n" "$f" "$f"
-    fi
-  done
+  # Single file signed: a passphrase-protected key is prompted for only once by ssh-keygen itself.
+  ssh-keygen -Y sign -f "$key" -n curios-release "{{isoFilePath}}"
+  printf "Signed %s -> %s.sig\n" "{{isoFilePath}}" "{{isoFilePath}}"
 
 # List the top N components of a built ISO SBOM (CycloneDX), name + version. Usage: just sbom-top iso/CuriOS_...iso 20
 sbom-top isoFilePath n='20':
@@ -329,7 +317,7 @@ publish: lint
       exit 1
     fi
 
-    # Sign ISO + SBOM with minisign 2 (SLH-DSA, post-quantum) if a secret key is available
+    # Sign the ISO with OpenSSH (mldsa44-ed25519, post-quantum) if a secret key is available
     just sign-iso "${isoFilePath}"
 
     git push --set-upstream origin "{{branch}}"
@@ -348,13 +336,9 @@ publish: lint
     printf "\e[32m Creating GitHub release...\e[0m\n"
     gh release create "$releaseNumber" --target "{{branch}}" --title "$releaseNumber" --prerelease --generate-notes \
       --notes "$(printf '## Download\n\n- ISO: {{r2_public_url}}/%s\n- SHA256: {{r2_public_url}}/%s.sha256\n- Signature: {{r2_public_url}}/%s.sig — see docs/getting-started.md on how to verify.\n\n## SBOM (CRA / supply chain — GitHub release assets only)\n\n- CycloneDX: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.cdx.json\n- SPDX: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.spdx.json\n- CSV: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.csv\n- SHA256: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.sha256\n' "${isoFilename}" "${isoFilename}" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}")"
-    sigs=()
-    for f in "${isoFilePath}.sbom.cdx.json" "${isoFilePath}.sbom.spdx.json" "${isoFilePath}.sbom.csv" "${isoFilePath}.sbom.sha256"; do
-      [ -f "${f}.sig" ] && sigs+=("${f}.sig")
-    done
     gh release upload "$releaseNumber" \
       "${isoFilePath}.sbom.cdx.json" "${isoFilePath}.sbom.spdx.json" \
-      "${isoFilePath}.sbom.csv" "${isoFilePath}.sbom.sha256" ${sigs[@]+"${sigs[@]}"}
+      "${isoFilePath}.sbom.csv" "${isoFilePath}.sbom.sha256"
 
     sleep 5
     gh pr create --title "Release ${releaseNumber}" --body "" --base master --assignee "@me"

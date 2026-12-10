@@ -8,7 +8,7 @@
 { lib, stdenvNoCC }:
 stdenvNoCC.mkDerivation {
   pname = "curios-sources";
-  version = "unstable-20261209.1734";
+  version = "unstable-20261210.1047";
 
   src = lib.fileset.toSource {
     root = ../../.;
