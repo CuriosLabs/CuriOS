@@ -56,6 +56,14 @@ build: lint checks
   nix-build '<nixpkgs/nixos>' --show-trace --cores 0 --max-jobs auto -A config.system.build.isoImage -I nixos-config=./iso/iso-installer.nix $NIXPKGS_ARG
   # Save and rename ISO file
   cp ./result/iso/nixos-minimal-*.iso "${isoFilePath}"
+  # Resolve the system closure (toplevel) — the SBOM target (the ISO file itself has no store references)
+  toplevel=$(nix-build '<nixpkgs/nixos>' --out-link /tmp/curios-toplevel-sbom -A config.system.build.toplevel -I nixos-config=./iso/iso-installer.nix $NIXPKGS_ARG 2>/dev/null | tail -1)
+  # Ask before generating the SBOM (skip it for quick VM test builds; `just publish` requires it)
+  read -r -p "Generate SBOM for this ISO (CycloneDX + SPDX + CSV)? (Y)es/(N)o: " sbom_yn
+  case ${sbom_yn} in
+    [Nn]*) printf "Skipping SBOM generation.\n" ;;
+    *) just sbom-iso "${isoFilePath}" "${toplevel}" ;;
+  esac
   cd ./iso/
   sha256sum "${isoFilename}" >>"${isoFilename}".sha256
   chmod 0444 "${isoFilename}".sha256
@@ -142,6 +150,77 @@ sbom-graph pattern='heif' depth='6':
     --out "./sbom/{{pattern}}-graph.csv" "$system"
   printf "\e[32m Graphs written to ./sbom/{{pattern}}-graph.png and ./sbom/{{pattern}}-graph.csv\e[0m\n"
 
+# Generate a CycloneDX + SPDX SBOM for the built ISO. Target: the system closure (config.system.build.toplevel), NOT the ISO file itself.
+sbom-iso isoFilePath closure='':
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ ! -e ./result ]; then
+    printf '\e[31m ./result not found! Run just build first.\e[0m\n'
+    exit 1
+  fi
+  isoFilename=$(basename "{{isoFilePath}}")
+  closure="{{closure}}"
+  if [ -z "$closure" ]; then
+    closure=$(readlink -f ./result)
+  fi
+  printf "Generating SBOM for %s (closure of %s)...\n" "${isoFilename}" "${closure}"
+  sbomnix \
+    --cdx "./iso/${isoFilename}.sbom.cdx.json" \
+    --spdx "./iso/${isoFilename}.sbom.spdx.json" \
+    --csv "./iso/${isoFilename}.sbom.csv" \
+    "$closure"
+  # Checksums use basenames so `sha256sum -c` works from inside ./iso/ too
+  cd ./iso/
+  sha256sum \
+    "${isoFilename}.sbom.cdx.json" \
+    "${isoFilename}.sbom.spdx.json" \
+    "${isoFilename}.sbom.csv" >"${isoFilename}.sbom.sha256"
+  chmod 0444 "${isoFilename}.sbom.sha256"
+  printf "\e[32m SBOM written to ./iso/%s.sbom.cdx.json (+ .spdx.json, .csv, .sha256)\e[0m\n" "${isoFilename}"
+
+# Sign the ISO and its SBOM files with OpenSSH (ssh-keygen -Y sign). Secret key: $CURIOS_SIGNING_KEY or ~/.ssh/curios-release-signing.
+sign-iso isoFilePath:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  key="${CURIOS_SIGNING_KEY:-$HOME/.ssh/curios-release-signing}"
+  if [ ! -f "$key" ]; then
+    printf "\e[33m No signing key found (searched \$CURIOS_SIGNING_KEY and ~/.ssh/curios-release-signing) — skipping signatures.\e[0m\n"
+    printf 'Generate one with: ssh-keygen -t mldsa44-ed25519 -f ~/.ssh/curios-release-signing -C curios-release-signing\n'
+    exit 0
+  fi
+  # If the key is passphrase-protected, load it into ssh-agent once (prompts for
+  # the passphrase a single time) so the signing loop below doesn't re-prompt per file.
+  fp=$(ssh-keygen -lf "$key" | awk '{print $2}')
+  if ! ssh-add -l 2>/dev/null | grep -qF "$fp"; then
+    ssh-add "$key" || printf '\e[33m ssh-add failed — ssh-keygen will prompt per file (or fail if non-interactive).\e[0m\n'
+  fi
+  isoFilename=$(basename "{{isoFilePath}}")
+  for f in \
+    "./iso/${isoFilename}" \
+    "./iso/${isoFilename}.sbom.cdx.json" \
+    "./iso/${isoFilename}.sbom.spdx.json" \
+    "./iso/${isoFilename}.sbom.csv" \
+    "./iso/${isoFilename}.sbom.sha256"
+  do
+    if [ -f "$f" ]; then
+      ssh-keygen -Y sign -f "$key" -n curios-release "$f"
+      printf "Signed %s -> %s.sig\n" "$f" "$f"
+    fi
+  done
+
+# List the top N components of a built ISO SBOM (CycloneDX), name + version. Usage: just sbom-top iso/CuriOS_...iso 20
+sbom-top isoFilePath n='20':
+  #!/usr/bin/env bash
+  set -euo pipefail
+  isoFilename=$(basename "{{isoFilePath}}")
+  n="{{n}}"
+  cdx="./iso/${isoFilename}.sbom.cdx.json"
+  if [ ! -f "$cdx" ]; then
+    printf '\e[31m %s not found! Run just build and answer Y to the SBOM prompt first.\e[0m\n' "$cdx"
+    exit 1
+  fi
+  jq -r --argjson n "$n" '[.components[] | "\(.name)\t\(.version // "-")"] | sort | unique | .[0:$n][]' "$cdx"
+
 # Linting Bash scripts and Nix files.
 lint:
   @echo 'Linting Nix files...'
@@ -222,7 +301,7 @@ nixos-upgrade: lint
     *) echo "Invalid input"; exit 1;;
   esac
 
-# Push source to GitHub and upload the ISO to Cloudflare R2. Configure "endpoint_url" in ~/.aws/config and connect with `aws configure`
+# Push source to GitHub and publish the release on R2 bucket.
 publish: lint
   #!/usr/bin/env bash
   set -euxo pipefail
@@ -245,14 +324,37 @@ publish: lint
       printf "\e[33m Checksum file %s.sha256 not found!\e[0m\n" "${isoFilePath}"
       exit 1
     fi
+    if [ ! -f "${isoFilePath}.sbom.sha256" ]; then
+      printf '\e[33m SBOM checksum file %s.sbom.sha256 not found! Run just build first.\e[0m\n' "${isoFilePath}"
+      exit 1
+    fi
+
+    # Sign ISO + SBOM with minisign 2 (SLH-DSA, post-quantum) if a secret key is available
+    just sign-iso "${isoFilePath}"
 
     git push --set-upstream origin "{{branch}}"
-    printf "\e[32mUploading ISO to Cloudflare R2...\e[0m\n"
+    printf "\e[32mUploading ISO + SHA256 to Cloudflare R2...\e[0m\n"
     aws s3 cp "$isoFilePath" "s3://{{r2_bucket}}/${isoFilename}"
     aws s3 cp "${isoFilePath}.sha256" "s3://{{r2_bucket}}/${isoFilename}.sha256"
+    if [ -f "${isoFilePath}.sig" ]; then
+      aws s3 cp "${isoFilePath}.sig" "s3://{{r2_bucket}}/${isoFilename}.sig"
+    fi
+    # SBOM files are NOT uploaded to R2 (bucket regularly cleaned / provider may change) — GitHub release assets only.
+    # The ISO (~7-8 GB) exceeds GitHub's 2 GB per-asset limit, so it is NOT a release asset: R2 is its only download mirror.
+    # aws s3 cp "${isoFilePath}.sbom.cdx.json" "s3://{{r2_bucket}}/${isoFilename}.sbom.cdx.json"
+    # aws s3 cp "${isoFilePath}.sbom.spdx.json" "s3://{{r2_bucket}}/${isoFilename}.sbom.spdx.json"
+    # aws s3 cp "${isoFilePath}.sbom.csv" "s3://{{r2_bucket}}/${isoFilename}.sbom.csv"
+    # aws s3 cp "${isoFilePath}.sbom.sha256" "s3://{{r2_bucket}}/${isoFilename}.sbom.sha256"
     printf "\e[32m Creating GitHub release...\e[0m\n"
     gh release create "$releaseNumber" --target "{{branch}}" --title "$releaseNumber" --prerelease --generate-notes \
-      --notes "$(printf '## Download\n\n- ISO: {{r2_public_url}}/%s\n- SHA256: {{r2_public_url}}/%s.sha256\n' "${isoFilename}" "${isoFilename}")"
+      --notes "$(printf '## Download\n\n- ISO: {{r2_public_url}}/%s\n- SHA256: {{r2_public_url}}/%s.sha256\n- Signature: {{r2_public_url}}/%s.sig — see docs/getting-started.md on how to verify.\n\n## SBOM (CRA / supply chain — GitHub release assets only)\n\n- CycloneDX: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.cdx.json\n- SPDX: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.spdx.json\n- CSV: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.csv\n- SHA256: https://github.com/{{owner}}/CuriOS/releases/download/%s/%s.sbom.sha256\n' "${isoFilename}" "${isoFilename}" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}" "$releaseNumber" "${isoFilename}")"
+    sigs=()
+    for f in "${isoFilePath}.sbom.cdx.json" "${isoFilePath}.sbom.spdx.json" "${isoFilePath}.sbom.csv" "${isoFilePath}.sbom.sha256"; do
+      [ -f "${f}.sig" ] && sigs+=("${f}.sig")
+    done
+    gh release upload "$releaseNumber" \
+      "${isoFilePath}.sbom.cdx.json" "${isoFilePath}.sbom.spdx.json" \
+      "${isoFilePath}.sbom.csv" "${isoFilePath}.sbom.sha256" ${sigs[@]+"${sigs[@]}"}
 
     sleep 5
     gh pr create --title "Release ${releaseNumber}" --body "" --base master --assignee "@me"

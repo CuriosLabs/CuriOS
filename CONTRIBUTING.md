@@ -12,6 +12,13 @@ Be sure to include a **title and clear description**, as much relevant informati
 as possible, and a message error if possible. Be sure to provide as many
 informations as possible so we can reproduce the bug.
 
+## **Did you find a security vulnerability?**
+
+Please do **not** open a public issue. Report it privately as described in our
+[Security Policy](SECURITY.md) — via GitHub private vulnerability reporting or
+security@curioslabs.dev. We acknowledge reports within 72 hours and coordinate
+disclosure with you.
+
 ## **Did you write a patch that fixes a bug?**
 
 * Make sure your code pass the lints tests. Use `just lint` for *.nix or bash

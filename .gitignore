@@ -12,6 +12,10 @@ http_cache.sqlite
 iso/result/
 iso/*.iso
 iso/*.iso.sha256
+iso/*.iso.sbom.*
+iso/*.sig
+# Only allowed_signers (which embeds the release public key) is committed.
+# The signing keypair lives in ~/.ssh/curios-release-signing(.pub), outside this repo.
 result/
 sbom/
 tests/result/

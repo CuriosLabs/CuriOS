@@ -17,8 +17,9 @@ This guide will help you get started with installing and using Curi*OS*.
   recommended to use an Ethernet cable for this operation. If you can only use
   Wi-Fi, please note that the ISO does not include `NetworkManager`; therefore,
   you will have to manually set up the connection with [nmtui](https://man.archlinux.org/man/nmtui.1).
-- Curi*OS* does not support Secure Boot/TPM for the moment. You may have to turn
-  it off in the UEFI menu of your PC.
+- Since 26.11, Curi*OS* supports **Secure Boot and TPM2 measured boot**
+  (lanzaboote) out of the box — no need to disable them in the UEFI menu. See
+  [Security, YubiKey and FIDO2 configuration](security.md) for details.
 
 ## Dual Booting with Windows
 
@@ -49,12 +50,39 @@ The primary method for installing Curi*OS* is by using a bootable ISO image.
    wget https://iso.curioslabs.dev/CuriOS_26.11_amd64_intel.iso
    ```
 
-   Download and check ISO signature:
+   Download and check the ISO checksum:
 
    ```bash
    wget https://iso.curioslabs.dev/CuriOS_26.11_amd64_intel.iso.sha256
    sha256sum --check CuriOS_*.iso.sha256
    ```
+
+   Download and **verify the ISO signature** (OpenSSH `ssh-keygen -Y`, signed
+   with the post-quantum hybrid key `mldsa44-ed25519` — requires OpenSSH ≥ 10.6,
+   check with `ssh -V`):
+
+   ```bash
+   wget https://iso.curioslabs.dev/CuriOS_26.11_amd64_intel.iso.sig
+   # Fetch the trust anchor from the GitHub repository, NOT from the download mirror
+   wget https://raw.githubusercontent.com/CuriosLabs/CuriOS/master/allowed_signers
+   ssh-keygen -Y verify -f allowed_signers -I curios-release -n curios-release \
+     -s CuriOS_26.11_amd64_intel.iso.sig < CuriOS_26.11_amd64_intel.iso
+   ```
+
+   Expected output:
+   `Good "curios-release" signature for curios-release with MLDSA44-ED25519 key SHA256:...`
+
+   > [!IMPORTANT]
+   > Always fetch `allowed_signers` (which embeds the release public key) from the
+   > GitHub repository — `raw.githubusercontent.com/CuriosLabs/CuriOS/master/allowed_signers` —
+   > or copy it from an already-installed Curi*OS* system, never from
+   > `iso.curioslabs.dev`: otherwise a compromised mirror could swap the signing
+   > key along with the ISO. To check the key out-of-band, compare the fingerprint
+   > published by CuriosLabs with `ssh-keygen -lf allowed_signers`.
+   > The SHA256 check alone only proves integrity against accidental corruption,
+   > the signature proves authenticity (it comes from the CuriosLabs release key).
+   > Release SBOMs (CycloneDX/SPDX) are on the GitHub release assets and are
+   > signed the same way (`<file>.sbom.cdx.json.sig`).
 
 2. **Flash the ISO**: You can flash it to a USB drive using tools like [Etcher](https://etcher.balena.io/#download-etcher)
    OR on Linux you can try with `caligula`:
