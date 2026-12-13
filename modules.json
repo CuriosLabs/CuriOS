@@ -65,14 +65,33 @@
       "browser": {
         "brave": {
           "enable": true,
-          "policy-enterprise": false,
-          "remoteDebuggingAllowed": false
+          "extensions": {
+            "bitwarden": false
+          },
+          "policies": {
+            "enterprise": false,
+            "extra": true,
+            "remoteDebugging": false
+          }
         },
         "chromium": {
-          "enable": false
+          "enable": false,
+          "extensions": {
+            "bitwarden": false
+          },
+          "policies": {
+            "enterprise": false,
+            "remoteDebugging": false
+          }
         },
         "firefox": {
-          "enable": false
+          "enable": false,
+          "extensions": {
+            "bitwarden": false
+          },
+          "policies": {
+            "enterprise": false
+          }
         },
         "librewolf": {
           "enable": false
