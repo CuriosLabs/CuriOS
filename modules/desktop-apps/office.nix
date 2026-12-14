@@ -87,7 +87,6 @@ in {
         };
       };
       finance = {
-        # TODO: find a pkgs worthy of installation: frappe books?
         gnucash.enable = lib.mkOption {
           type = lib.types.nullOr lib.types.bool;
           default = null;
