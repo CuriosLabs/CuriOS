@@ -76,11 +76,10 @@ in {
       pciutils
       smartmontools
     ] ++ lib.optionals config.services.desktopManager.cosmic.xwayland.enable
-    [ wl-clipboard ] ++ lib.optionals config.curios.hardware.amdGpu.enable [
-      btop-rocm
-    ] ++ lib.optionals config.curios.hardware.nvidiaGpu.enable [
-      btop-cuda
-    ] ++ lib.optionals (!config.curios.hardware.nvidiaGpu.enable
+    [ wl-clipboard ]
+    ++ lib.optionals config.curios.hardware.amdGpu.enable [ btop-rocm ]
+    ++ lib.optionals config.curios.hardware.nvidiaGpu.enable [ btop-cuda ]
+    ++ lib.optionals (!config.curios.hardware.nvidiaGpu.enable
       && !config.curios.hardware.amdGpu.enable) [ btop ];
 
   # Set environment variables here:
@@ -103,7 +102,6 @@ in {
   # Setting it ignores permittedInsecurePackages.
   # Must live here: nixpkgs.config inside a module lib.mkIf is ignored by pkgs.
   # Check actual value on your system with: `nixos-option nixpkgs.config 2>&1`
-  # TODO: remove when those packages pin electron>=42
   nixpkgs.config = {
     # Allow unfree packages, could be overridden by some modules.
     allowUnfree = if config.curios.hardware.nvidiaGpu.enable then

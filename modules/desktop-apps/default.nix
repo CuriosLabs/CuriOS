@@ -4,6 +4,7 @@
 { ... }: {
   imports = [
     ./basics.nix
+    ./browsers.nix
     ./crypto.nix
     ./devops.nix
     ./engineering.nix

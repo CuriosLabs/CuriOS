@@ -22,15 +22,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         basics.enable = true;
         appImage.enable = true;
 
-        # Browsers
-        browser = {
-          brave.enable = true;
-          chromium.enable = true;
-          firefox.enable = true;
-          librewolf.enable = true;
-          vivaldi.enable = true;
-        };
-
         # VPNs
         vpn = {
           proton.enable = true;
@@ -92,13 +83,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
     def check_webapp(app_name: str):
         # Webapps are installed as .desktop files in the system's application directory
         machine.succeed(f"test -f /run/current-system/sw/share/applications/{app_name}.desktop")
-
-    with subtest("check-browsers"):
-        check_which("chromium")
-        check_which("firefox")
-        check_which("librewolf")
-        check_which("vivaldi")
-        check_which("brave")
 
     with subtest("check-vpn-clients"):
         check_which("protonvpn-app")

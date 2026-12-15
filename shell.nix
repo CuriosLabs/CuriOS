@@ -17,5 +17,6 @@ pkgs.mkShell {
     git
     gh
     sbomnix
+    openssh # ssh-keygen -Y sign/verify (>= 10.6: mldsa44-ed25519 post-quantum hybrid) for `just sign-iso`
   ];
 }

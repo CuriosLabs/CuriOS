@@ -1,0 +1,5 @@
+Contact: mailto:security@curioslabs.dev
+Contact: https://github.com/CuriosLabs/CuriOS/security/advisories/new
+Expires: 2027-12-31T23:59:00.000Z
+Preferred-Languages: en
+Policy: https://github.com/CuriosLabs/CuriOS/blob/master/SECURITY.md

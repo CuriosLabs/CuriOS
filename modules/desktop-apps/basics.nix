@@ -18,47 +18,6 @@ in {
         default = false;
         description = "Enabling Linux AppImage support.";
       };
-      browser = {
-        brave = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Brave privacy-oriented Web Browser";
-          };
-          policy-enterprise = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description =
-              "Disable Brave password manager, payment autofill, browser sign-in and profile sync.";
-          };
-          remoteDebuggingAllowed = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description =
-              "Turning on this setting allows external apps to request full control of this browser. Used by AI agents.";
-          };
-        };
-        chromium.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Ungoogled Chromium Web Browser";
-        };
-        firefox.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Mozilla Firefox Web Browser";
-        };
-        librewolf.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Fork of Firefox Web Browser";
-        };
-        vivaldi.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Vivaldi Web Browser";
-        };
-      };
       vpn = {
         proton = {
           enable = lib.mkOption {
@@ -247,37 +206,6 @@ in {
 
   # Declare configuration
   config = lib.mkIf config.curios.desktop.basics.enable {
-    # Brave ANGLE libs ship without RUNPATH. GPU sandbox drops LD_LIBRARY_PATH,
-    # so ANGLE cannot dlopen libEGL.so.1 / libvulkan.so.1 → WebGL disabled with
-    # "GPU access is disabled due to frequent crashes". Same fix as nixpkgs
-    # Chromium: patchelf RPATH onto ANGLE + replace bundled vulkan-loader.
-    nixpkgs.overlays = lib.mkIf config.curios.desktop.browser.brave.enable [
-      (final: prev: {
-        brave = prev.brave.overrideAttrs (old: {
-          postFixup = (old.postFixup or "") + ''
-            braveLib=$out/opt/brave.com/brave
-            glRpath=${lib.makeLibraryPath [ final.libGL final.vulkan-loader ]}
-            for f in "$braveLib/brave" "$braveLib/libEGL.so" "$braveLib/libGLESv2.so"; do
-              if [ -f "$f" ]; then
-                oldRpath=$(patchelf --print-rpath "$f" 2>/dev/null || true)
-                if [ -n "$oldRpath" ]; then
-                  patchelf --set-rpath "$glRpath:$oldRpath" "$f"
-                else
-                  patchelf --set-rpath "$glRpath" "$f"
-                fi
-              fi
-            done
-            if [ -e "$braveLib/libvulkan.so.1" ]; then
-              rm -f "$braveLib/libvulkan.so.1"
-              ln -s ${
-                lib.getLib final.vulkan-loader
-              }/lib/libvulkan.so.1 "$braveLib/libvulkan.so.1"
-            fi
-          '';
-        });
-      })
-    ];
-
     environment = {
       systemPackages = [
         pkgs.caligula
@@ -319,16 +247,7 @@ in {
           && config.curios.platform.amd64.enable) [ pkgs.lmstudio-bionic ]
         ++ lib.optionals config.curios.desktop.ai.mistral.enable
         [ (import ./webapp-mistral.nix) ]
-        ++ lib.optionals config.curios.desktop.browser.brave.enable
-        [ pkgs.brave ]
-        ++ lib.optionals config.curios.desktop.browser.chromium.enable
-        [ pkgs.ungoogled-chromium ]
-        ++ lib.optionals config.curios.desktop.browser.firefox.enable
-        [ pkgs.firefox ]
-        ++ lib.optionals config.curios.desktop.browser.librewolf.enable
-        [ pkgs.librewolf ]
-        ++ lib.optionals config.curios.desktop.browser.vivaldi.enable
-        [ pkgs.vivaldi ] ++ lib.optionals
+        ++ lib.optionals
         (config.curios.desktop.chat.discord.enable
           && config.curios.platform.amd64.enable) [ pkgs.discord ]
         ++ lib.optionals config.curios.desktop.chat.signal.enable
@@ -360,64 +279,6 @@ in {
           # already system-wide.
           pkgs.wtype
         ];
-
-      # Brave group policy examples
-      # See: https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy
-      # https://chromeenterprise.google/policies/
-      # TODO: GPO to consider: DownloadRestrictions, ExtensionInstallAllowlist
-      # DefaultNotificationsSetting, BraveAIChatEnabled, BraveNewsDisabled,
-      # BravePlaylistEnabled, BraveTalkDisabled, EmailAliasesEnabled
-      etc = {
-        "brave/policies/managed/settings.json".text = ''
-          {
-            "BraveRewardsDisabled": true,
-            "BraveWalletDisabled": true,
-            "BraveWebDiscoveryEnabled": false
-          }
-        '';
-        "brave/policies/managed/enterprise.json" =
-          lib.mkIf config.curios.desktop.browser.brave.policy-enterprise {
-            text = ''
-              {
-                "AutofillAddressEnabled": false,
-                "AutofillCreditCardEnabled": false,
-                "BraveP3AEnabled": false,
-                "BrowserAddPersonEnabled": false,
-                "BrowserSignin": 0,
-                "ImportAutofillFormData": false,
-                "ImportSavedPasswords": false,
-                "PasswordManagerEnabled": false,
-                "PasswordManagerPasskeysEnabled": false,
-                "PasswordSharingEnabled": false,
-                "PaymentMethodQueryEnabled": false,
-                "SyncDisabled": true
-              }
-            '';
-          };
-        "brave/policies/managed/inspect.json" =
-          lib.mkIf config.curios.desktop.browser.brave.remoteDebuggingAllowed {
-            text = ''
-              {
-                "RemoteDebuggingAllowed": true
-              }
-            '';
-          };
-      };
-      # Add Bitwarden browser extension to Brave
-      # See: https://chromeenterprise.google/policies/#ExtensionSettings
-      #etc."brave/policies/managed/settings.json".text = ''
-      #  {
-      #    "BraveRewardsDisabled": true,
-      #    "BraveWalletDisabled": true,
-      #    "ExtensionSettings": {
-      #      "nngceckbapebfimnlniiiahkandclblb": {
-      #        "installation_mode": "force_installed",
-      #        "update_url": "https://clients2.google.com/service/update2/crx"
-      #      }
-      #    },
-      #    "PasswordManagerEnabled": false
-      #  }
-      #'';
     };
 
     services = {

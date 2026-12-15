@@ -11,7 +11,7 @@
       };
       orca = lib.mkOption {
         type = lib.types.bool;
-        default = false;
+        default = true;
         description =
           "Enable screen reader for blind or visually impaired people.";
       };

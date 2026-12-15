@@ -66,6 +66,7 @@ How-to:
 - [Update/upgrade your system, install programs, and more](system-management.md).
 - [Backup your Computer/Protect it against ransomware](backups.md)
 - [Security, YubiKey and FIDO2 configuration](security.md)
+- [EU Cyber Resilience Act (CRA) compliance & reporting security issues](cra-compliance.md)
 - [Work with AI tools](ai-tools.md)
 - [Work with Audio/Video applications](audio-video.md)
 - [Work with Office applications](office.md)

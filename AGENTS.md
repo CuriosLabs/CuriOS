@@ -47,8 +47,8 @@ configuration separated into distinct Nix modules. The main directories are:
 the system configuration.
   - `desktop-apps/`: Modules for installing and configuring desktop applications
   including web apps. Contains:
-    - Category modules: `basics.nix`, `crypto.nix`, `devops.nix`, `gaming.nix`,
-    `office.nix`, `studio.nix`
+    - Category modules: `basics.nix`, `browsers.nix`, `crypto.nix`, `devops.nix`,
+    `gaming.nix`, `office.nix`, `studio.nix`
     - Web app modules: `webapp-*.nix` files that create desktop shortcuts for
     web applications (e.g., `webapp-chatgpt.nix`, `webapp-claude.nix`)
     - Desktop app modules: `desktop-*.nix` files for native desktop applications
