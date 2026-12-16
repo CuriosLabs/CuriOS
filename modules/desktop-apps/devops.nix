@@ -30,6 +30,11 @@
         description = "Cloudflare tunnel client.";
       };
       editor = {
+        chatgpt.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "OpenAI ChatGPT Desktop app";
+        };
         default.nvim.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -135,6 +140,11 @@
         description = "Doggo, Nmap, Zenmap, wireshark, remina.";
       };
       tui = {
+        claude-code.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Claude Code - agentic coding tool in the terminal.";
+        };
         herdr.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -201,7 +211,8 @@
         wireshark
         # VNC
         remmina
-      ] ++ lib.optionals config.curios.desktop.devops.editor.go.enable
+      ] ++ lib.optionals config.curios.desktop.devops.editor.chatgpt.enable
+      [ chatgpt ] ++ lib.optionals config.curios.desktop.devops.editor.go.enable
       [ jetbrains.goland ]
       ++ lib.optionals config.curios.desktop.devops.editor.java.enable
       [ jetbrains.idea ]
@@ -221,6 +232,8 @@
       [ alacritty ]
       ++ lib.optionals config.curios.desktop.devops.terminal.ghostty.enable
       [ ghostty ]
+      ++ lib.optionals config.curios.desktop.devops.tui.claude-code.enable
+      [ claude-code ]
       ++ lib.optionals config.curios.desktop.devops.tui.herdr.enable [
         herdr
         (import ./desktop-herdr-tui.nix)

@@ -136,6 +136,9 @@
           "enable": false
         },
         "editor": {
+          "chatgpt": {
+            "enable": false
+          },
           "default": {
             "nvim": {
               "enable": false
@@ -179,6 +182,9 @@
           }
         },
         "tui": {
+          "claude-code": {
+            "enable": false
+          },
           "herdr": {
             "enable": true
           },

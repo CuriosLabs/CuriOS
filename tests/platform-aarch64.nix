@@ -98,6 +98,7 @@ let
             enable = true;
             cloudflared.enable = true;
             editor = {
+              chatgpt.enable = true;
               default.nvim.enable = true;
               go.enable = true;
               java.enable = true;
@@ -113,6 +114,7 @@ let
             };
             just.enable = true;
             networks.enable = true;
+            tui.claude-code.enable = true;
             tui.opencode.enable = true;
           };
           gaming = {

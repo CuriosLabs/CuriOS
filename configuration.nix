@@ -123,9 +123,13 @@ in {
       true
     else if config.curios.desktop.studio.enable then
       true
+    else if config.curios.desktop.devops.editor.chatgpt.enable then
+      true
     else if config.curios.desktop.devops.editor.go.enable then
       true
     else if config.curios.desktop.devops.editor.rust.enable then
+      true
+    else if config.curios.desktop.devops.tui.claude-code.enable then
       true
     else if config.curios.others.p7zip.enable then
       true
