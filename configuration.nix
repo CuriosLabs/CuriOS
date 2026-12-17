@@ -109,11 +109,11 @@ in {
     # Allow unfree packages, could be overridden by some modules.
     allowUnfree = if config.curios.hardware.nvidiaGpu.enable then
       true
-    else if config.curios.desktop.ai.cursor.enable then
-      true
     else if config.curios.desktop.ai.lmstudio.enable then
       true
     else if config.curios.desktop.ai.lmstudio.bionic then
+      true
+    else if config.curios.desktop.ai.grok.build then
       true
     else if config.curios.desktop.office.enable then
       true
@@ -123,13 +123,13 @@ in {
       true
     else if config.curios.desktop.studio.enable then
       true
-    else if config.curios.desktop.devops.editor.chatgpt.enable then
+    else if config.curios.desktop.ai.chatgpt.desktop then
       true
     else if config.curios.desktop.devops.editor.go.enable then
       true
     else if config.curios.desktop.devops.editor.rust.enable then
       true
-    else if config.curios.desktop.devops.tui.claude-code.enable then
+    else if config.curios.desktop.ai.claude.code then
       true
     else if config.curios.others.p7zip.enable then
       true

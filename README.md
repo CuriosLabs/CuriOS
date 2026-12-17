@@ -42,7 +42,7 @@ the whole system from a modern sleek Terminal User Interface.
 * 🦁 Brave as the default browser - block ads, better privacy.
 * ✨AI tools: [OpenCode](https://opencode.ai/) TUI and desktop versions installed by default.
 [LM Studio](https://lmstudio.ai/) to run local AI on your GPU (Ollama is also available).
-[Cursor](https://cursor.com/features) and [Zed](https://zed.dev/) for an AI-assisted IDE.
+[Zed](https://zed.dev/) for an AI-assisted IDE.
 Desktop shortcut for AI chat web applications (ChatGPT, Claude, Grok and Mistral).
 [Hex](https://anoma.ly/hex/) (Shortcut: Super + V) for local Speech to Text.
 * 📂 [Modular configuration files](https://github.com/CuriosLabs/CuriOS/tree/master/modules)

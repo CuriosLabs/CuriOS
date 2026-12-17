@@ -34,26 +34,35 @@
     "desktop": {
       "ai": {
         "chatgpt": {
-          "enable": true
+          "enable": true,
+          "desktop": false,
+          "codex": false
         },
         "claude": {
-          "enable": true
-        },
-        "cursor": {
-          "enable": false
+          "enable": true,
+          "code": false
         },
         "gemini": {
           "enable": true
         },
         "grok": {
-          "enable": true
+          "enable": true,
+          "build": false
         },
         "lmstudio": {
           "enable": false,
           "bionic": false
         },
         "mistral": {
-          "enable": true
+          "enable": true,
+          "vibe": false
+        },
+        "opencode": {
+          "desktop": true,
+          "tui": true
+        },
+        "t3code": {
+          "enable": false
         }
       },
       "appImage": {
@@ -136,9 +145,6 @@
           "enable": false
         },
         "editor": {
-          "chatgpt": {
-            "enable": false
-          },
           "default": {
             "nvim": {
               "enable": false
@@ -149,9 +155,6 @@
           },
           "java": {
             "enable": false
-          },
-          "opencode": {
-            "enable": true
           },
           "python": {
             "enable": false
@@ -182,13 +185,7 @@
           }
         },
         "tui": {
-          "claude-code": {
-            "enable": false
-          },
           "herdr": {
-            "enable": true
-          },
-          "opencode": {
             "enable": true
           }
         }

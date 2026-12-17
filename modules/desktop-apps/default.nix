@@ -3,6 +3,7 @@
 
 { ... }: {
   imports = [
+    ./ai.nix
     ./basics.nix
     ./browsers.nix
     ./crypto.nix

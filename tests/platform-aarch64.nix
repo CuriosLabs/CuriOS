@@ -63,14 +63,33 @@ let
             mullvad.enable = true;
           };
           ai = {
-            chatgpt.enable = true;
-            claude.enable = true;
-            cursor.enable = true;
+            chatgpt = {
+              enable = true;
+              desktop = true;
+              codex = true;
+            };
+            claude = {
+              enable = true;
+              code = true;
+            };
             gemini.enable = true;
-            grok.enable = true;
-            lmstudio.enable = true;
-            bionic.enable = true;
-            mistral.enable = true;
+            grok = {
+              enable = true;
+              build = true;
+            };
+            lmstudio = {
+              enable = true;
+              bionic = true;
+            };
+            mistral = {
+              enable = true;
+              vibe = true;
+            };
+            opencode = {
+              desktop = true;
+              tui = true;
+            };
+            t3code.enable = true;
           };
           chat = {
             discord.enable = true;
@@ -98,11 +117,9 @@ let
             enable = true;
             cloudflared.enable = true;
             editor = {
-              chatgpt.enable = true;
               default.nvim.enable = true;
               go.enable = true;
               java.enable = true;
-              opencode.enable = true;
               python.enable = true;
               rust.enable = true;
               zed.enable = true;
@@ -114,8 +131,6 @@ let
             };
             just.enable = true;
             networks.enable = true;
-            tui.claude-code.enable = true;
-            tui.opencode.enable = true;
           };
           gaming = {
             enable = true;

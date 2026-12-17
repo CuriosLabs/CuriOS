@@ -30,11 +30,6 @@
         description = "Cloudflare tunnel client.";
       };
       editor = {
-        chatgpt.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "OpenAI ChatGPT Desktop app";
-        };
         default.nvim.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -51,9 +46,9 @@
           description = "JetBrains IDEA - Kotlin (buy online)";
         };
         opencode.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "OpenCode Desktop";
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description = "DEPRECATED";
         };
         python.enable = lib.mkOption {
           type = lib.types.bool;
@@ -140,11 +135,6 @@
         description = "Doggo, Nmap, Zenmap, wireshark, remina.";
       };
       tui = {
-        claude-code.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Claude Code - agentic coding tool in the terminal.";
-        };
         herdr.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -152,9 +142,9 @@
             "Herdr - multiplexer for your AI agents in the terminal.";
         };
         opencode.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Opencode - interactive AI agent in the terminal.";
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description = "DEPRECATED";
         };
       };
     };
@@ -211,13 +201,10 @@
         wireshark
         # VNC
         remmina
-      ] ++ lib.optionals config.curios.desktop.devops.editor.chatgpt.enable
-      [ chatgpt ] ++ lib.optionals config.curios.desktop.devops.editor.go.enable
+      ] ++ lib.optionals config.curios.desktop.devops.editor.go.enable
       [ jetbrains.goland ]
       ++ lib.optionals config.curios.desktop.devops.editor.java.enable
       [ jetbrains.idea ]
-      ++ lib.optionals config.curios.desktop.devops.editor.opencode.enable
-      [ opencode-desktop ]
       ++ lib.optionals config.curios.desktop.devops.editor.python.enable
       [ jetbrains.pycharm ]
       ++ lib.optionals config.curios.desktop.devops.editor.rust.enable
@@ -232,14 +219,9 @@
       [ alacritty ]
       ++ lib.optionals config.curios.desktop.devops.terminal.ghostty.enable
       [ ghostty ]
-      ++ lib.optionals config.curios.desktop.devops.tui.claude-code.enable
-      [ claude-code ]
       ++ lib.optionals config.curios.desktop.devops.tui.herdr.enable [
         herdr
         (import ./desktop-herdr-tui.nix)
-      ] ++ lib.optionals config.curios.desktop.devops.tui.opencode.enable [
-        opencode
-        (import ./desktop-opencode-tui.nix)
       ];
   };
 }

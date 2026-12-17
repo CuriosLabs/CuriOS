@@ -28,7 +28,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         };
         cloudflared.enable = true;
         editor = {
-          chatgpt.enable = true;
           default.nvim.enable = true;
           go.enable = true;
           java.enable = true;
@@ -44,9 +43,7 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
           ghostty.enable = true;
         };
         tui = {
-          claude-code.enable = true;
           herdr.enable = true;
-          opencode.enable = true;
         };
       };
     };
@@ -79,7 +76,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         check_which("cloudflared")
 
     with subtest("check-editors"):
-        check_which("chatgpt")
         check_which("goland")
         check_which("idea")
         check_which("pycharm")
@@ -107,8 +103,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         check_which("gcloud")
 
     with subtest("check-tui"):
-        check_which("claude") # claude-code
         check_which("herdr")
-        check_which("opencode")
   '';
 }

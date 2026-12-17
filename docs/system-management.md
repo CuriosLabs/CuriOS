@@ -35,8 +35,7 @@ file.
 - **Core Apps** (Enabled by default):
   - Brave browser, Alacritty terminal, Signal, WhatsApp, VLC, Gimp3, EasyEffects.
   - Bitwarden password manager, Yubico authenticator, LocalSend file sharing.
-  - OpenCode desktop and TUI, Zed.dev code editor, Neovim+LazyVim terminal IDE,
-    Cursor AI-assisted IDE.
+  - OpenCode desktop and TUI, Zed.dev code editor, Neovim+LazyVim terminal IDE.
   - AI web applications: ChatGPT, Claude, Grok, Mistral.
   - Project management: Basecamp.
   - Office: Obsidian, Joplin.
