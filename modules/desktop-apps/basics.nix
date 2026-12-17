@@ -54,55 +54,6 @@ in {
           description = "Mullvad VPN GUI";
         };
       };
-      ai = {
-        chatgpt.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "ChatGPT web app.";
-        };
-        claude.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Claude web app.";
-        };
-        cursor.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Cursor AI-assisted IDE - desktop app and CLI.";
-        };
-        gemini.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Google Gemini web app.";
-        };
-        grok.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Grok web app.";
-        };
-        lmstudio = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "LM Studio - Local AI on your computer.";
-          };
-          bionic = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "LM Studio Bionic - Local AI agent for open models.";
-          };
-        };
-        mistral.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Mistral Vibe web app.";
-        };
-        windsurf.enable = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = null;
-          description = "DEPRECATED";
-        };
-      };
       chat = {
         discord.enable = lib.mkOption {
           type = lib.types.bool;
@@ -230,26 +181,8 @@ in {
             package = pkgs.proton-vpn;
             appendExtraArgs = [ "--start-minimized" ];
           }))
-      ] ++ lib.optionals config.curios.desktop.ai.chatgpt.enable
-        [ (import ./webapp-chatgpt.nix) ]
-        ++ lib.optionals config.curios.desktop.ai.claude.enable
-        [ (import ./webapp-claude.nix) ]
-        ++ lib.optionals config.curios.desktop.ai.cursor.enable [
-          pkgs.cursor-cli
-          pkgs.code-cursor
-        ] ++ lib.optionals config.curios.desktop.ai.gemini.enable
-        [ (import ./webapp-gemini.nix) ]
-        ++ lib.optionals config.curios.desktop.ai.grok.enable
-        [ (import ./webapp-grok.nix) ] ++ lib.optionals
-        (config.curios.desktop.ai.lmstudio.enable
-          && config.curios.platform.amd64.enable) [ pkgs.lmstudio ]
-        ++ lib.optionals (config.curios.desktop.ai.lmstudio.bionic
-          && config.curios.platform.amd64.enable) [ pkgs.lmstudio-bionic ]
-        ++ lib.optionals config.curios.desktop.ai.mistral.enable
-        [ (import ./webapp-mistral.nix) ]
-        ++ lib.optionals
-        (config.curios.desktop.chat.discord.enable
-          && config.curios.platform.amd64.enable) [ pkgs.discord ]
+      ] ++ lib.optionals (config.curios.desktop.chat.discord.enable
+        && config.curios.platform.amd64.enable) [ pkgs.discord ]
         ++ lib.optionals config.curios.desktop.chat.signal.enable
         [ pkgs.signal-desktop ] ++ lib.optionals
         (config.curios.desktop.chat.teamspeak.enable

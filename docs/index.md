@@ -42,7 +42,7 @@ your system with Nix modules.
 - ✨AI tools: [OpenCode](https://opencode.ai/) TUI and desktop versions installed by default.
   [LM Studio](https://lmstudio.ai/) and LM Studio Bionic are available to run local AI on your GPU.
   [Ollama](https://ollama.com/) is also available.
-  [Cursor](https://cursor.com/features) and [Zed](https://zed.dev/) for an AI-assisted IDE.
+  [Zed](https://zed.dev/) for an AI-assisted IDE.
   Desktop shortcuts for AI chat web applications (ChatGPT, Claude, Gemini, Grok and Mistral).
   [Hex](https://anoma.ly/hex/) (Shortcut: Super + V) for local Speech to Text.
 - 🐧 Uses the latest stable Linux kernel by default.

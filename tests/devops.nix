@@ -44,7 +44,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         };
         tui = {
           herdr.enable = true;
-          opencode.enable = true;
         };
       };
     };
@@ -105,6 +104,5 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
 
     with subtest("check-tui"):
         check_which("herdr")
-        check_which("opencode")
   '';
 }

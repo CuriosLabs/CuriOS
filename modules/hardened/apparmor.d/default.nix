@@ -23,7 +23,7 @@
 #
 # TODO: Add AppArmor profiles in priority order:
 #   Tier 1 — Chromium/Electron (render untrusted network content):
-#     - cursor (Electron IDE)
+#     - chatgpt desktop app (Electron IDE) → curios.desktop.ai.chatgpt.desktop
 #   Tier 1 — Document viewers (PDF is turing-complete: JS, fonts, 3D;
 #            long CVE history; files arrive from email/web):
 #     - okular / zathura (PDF viewers)
@@ -55,6 +55,19 @@
 # exfiltrate secrets. AppArmor is the only real boundary — opencode's own
 # tool-level path filtering is trivially bypassed (cp to /tmp, symlinks, /proc,
 # alternate paths, etc.).
+#
+# TODO: Add AppArmor profiles for the other AI agents — same rationale as
+# OpenCode above (LLM prompt-injection → secret exfiltration; arbitrary shell
+# and filesystem access):
+#   Tier 1 — AI CLI coding agents (terminal, full shell access):
+#     - claude-code (`claude`)   → curios.desktop.ai.claude.code
+#     - codex (`codex`)         → curios.desktop.ai.chatgpt.codex
+#     - mistral-vibe (`vibe`)   → curios.desktop.ai.mistral.vibe
+#     - grok-build (`grok`)     → curios.desktop.ai.grok.build
+#   Tier 1 — AI desktop/web GUI apps (network + filesystem access):
+#     - chatgpt desktop app     → curios.desktop.ai.chatgpt.desktop (see Tier 1 above)
+#     - t3code web GUI          → curios.desktop.ai.t3code.enable
+#
 # Package managers (Nix) are already sandboxed by design.
 #
 # References:

@@ -46,9 +46,9 @@
           description = "JetBrains IDEA - Kotlin (buy online)";
         };
         opencode.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "OpenCode Desktop";
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description = "DEPRECATED";
         };
         python.enable = lib.mkOption {
           type = lib.types.bool;
@@ -142,9 +142,9 @@
             "Herdr - multiplexer for your AI agents in the terminal.";
         };
         opencode.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Opencode - interactive AI agent in the terminal.";
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description = "DEPRECATED";
         };
       };
     };
@@ -205,8 +205,6 @@
       [ jetbrains.goland ]
       ++ lib.optionals config.curios.desktop.devops.editor.java.enable
       [ jetbrains.idea ]
-      ++ lib.optionals config.curios.desktop.devops.editor.opencode.enable
-      [ opencode-desktop ]
       ++ lib.optionals config.curios.desktop.devops.editor.python.enable
       [ jetbrains.pycharm ]
       ++ lib.optionals config.curios.desktop.devops.editor.rust.enable
@@ -224,9 +222,6 @@
       ++ lib.optionals config.curios.desktop.devops.tui.herdr.enable [
         herdr
         (import ./desktop-herdr-tui.nix)
-      ] ++ lib.optionals config.curios.desktop.devops.tui.opencode.enable [
-        opencode
-        (import ./desktop-opencode-tui.nix)
       ];
   };
 }

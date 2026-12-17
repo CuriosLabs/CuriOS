@@ -8,8 +8,10 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
   name = "curios-basics-all-options-test";
 
   nodes.machine = { config, pkgs, ... }: {
-    imports =
-      [ ../modules/desktop-apps/basics.nix ../modules/platforms/default.nix ];
+    imports = [
+      ../modules/desktop-apps/basics.nix
+      ../modules/platforms/default.nix
+    ];
 
     # Enable all options from the 'basics.nix' module.
     # This also implicitly tests the default values for webapps etc.
@@ -27,20 +29,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
           proton.enable = true;
           tailscale.enable = true;
           mullvad.enable = true;
-        };
-
-        # AI Apps
-        ai = {
-          chatgpt.enable = true;
-          claude.enable = true;
-          cursor.enable = true;
-          gemini.enable = true;
-          grok.enable = true;
-          lmstudio = {
-            enable = true;
-            bionic = true;
-          };
-          mistral.enable = true;
         };
 
         # Chat Apps
@@ -88,18 +76,6 @@ import <nixpkgs/nixos/tests/make-test-python.nix> {
         check_which("protonvpn-app")
         check_which("tailscale")
         check_which("mullvad-vpn")
-
-    with subtest("check-ai-apps"):
-        check_webapp("com.chatgpt")
-        check_webapp("ai.claude.chats")
-        check_which("cursor")
-        check_which("cursor-agent")
-        check_webapp("com.google.gemini")
-        check_webapp("ai.x.grok")
-        check_which("lm-studio")
-        check_which("lms") # LM Studio CLI
-        check_which("bionic")
-        check_webapp("ai.mistral.chat")
 
     with subtest("check-chat-apps"):
         check_which("Discord")

@@ -107,6 +107,34 @@ Curi*OS* comes with pre-installed desktop shortcuts for popular AI chat web appl
 - Grok
 - Mistral Vibe (formerly LeChat)
 
+### ChatGPT Desktop App
+
+The official **ChatGPT** desktop application can be installed on top of the web
+app shortcut. Open the `curios-manager` TUI, go to the `Applications` menu, then
+`Install/uninstall CuriOS Apps`. Search for `(curios.desktop.ai.chatgpt) desktop`
+and enable it (Space bar to toggle). Or, from a terminal, launch:
+
+```bash
+sudo curios-update --update-module curios.desktop.ai.chatgpt.desktop true && \
+sudo curios-update --update
+```
+
+### T3 Code
+
+**T3 Code** is a minimal web GUI to launch and monitor your coding agents
+(Claude Code, Codex, OpenCode, ...). To install it, open the `curios-manager`
+TUI, go to the `Applications` menu, then `Install/uninstall CuriOS Apps`.
+Search for `(curios.desktop.ai.t3code) enable` and enable it. Or, from a
+terminal, launch:
+
+```bash
+sudo curios-update --update-module curios.desktop.ai.t3code.enable true && \
+sudo curios-update --update
+```
+
+Then launch it from its desktop shortcut or by typing `t3code-desktop` in a
+terminal.
+
 ### In-browser LLMs (WebGPU)
 
 Some sites run LLMs entirely in the browser (no local server), for example
@@ -160,17 +188,34 @@ These applications are advanced code editors (**IDEs**) with built-in AI assista
   Free models are included, or connect any model from any provider, including locally
   with LM Studio. See [OpenCode website](https://opencode.ai/).
 - **Zed**: Installed by default. You can connect it to LM Studio. See the [Zed documentation](https://zed.dev/docs/ai/llm-providers).
-- **Cursor**: An AI-first code editor. Launch the graphical app with `cursor` or
-  the terminal version with `cursor-agent`. See the [Cursor documentation](https://cursor.com/docs).
 
 ### Terminal (CLI) Tools
 
-Some of these tools require **Node.js** and its package manager, **npm**, which come
-pre-installed on Curi*OS*. You can install them with the `npm install -g` command.
+These AI coding agents are packaged as Curi*OS* options (no `npm install -g`
+needed). Install them from the `curios-manager` TUI (`Applications` menu, then
+`Install/uninstall CuriOS Apps`), or from a terminal with `curios-update`:
 
-- **Claude Code**: Run with `claude`. Install it with `npm install -g @anthropic-ai/claude-code`.
+- **Claude Code**: Run with `claude`. Install it with:
+
+  ```bash
+  sudo curios-update --update-module curios.desktop.ai.claude.code true && \
+  sudo curios-update --update
+  ```
+
+- **OpenAI/ChatGPT Codex**: Run with `codex`. Install it with:
+
+  ```bash
+  sudo curios-update --update-module curios.desktop.ai.chatgpt.codex true && \
+  sudo curios-update --update
+  ```
+
 - **Grok Build**: Run with `grok`. Install it with:
-  `curl -fsSL https://x.ai/cli/install.sh | bash`
+
+  ```bash
+  sudo curios-update --update-module curios.desktop.ai.grok.build true && \
+  sudo curios-update --update
+  ```
+
   Some skills may require Python3, install it with:
 
   ```bash
@@ -178,10 +223,16 @@ pre-installed on Curi*OS*. You can install them with the `npm install -g` comman
   sudo curios-update --update
   ```
 
-- **OpenAI/ChatGPT Codex**: Run with `codex`. Install it with `npm install -g @openai/codex`.
+- **Mistral Vibe**: Run with `vibe`. Install it with:
+
+  ```bash
+  sudo curios-update --update-module curios.desktop.ai.mistral.vibe true && \
+  sudo curios-update --update
+  ```
+
 - **OpenCode**: The *recommended* open source terminal-based coding assistant.
-  Installed by default. Run it with `opencode`. Use the `/connect` command to
-  bring your OpenCode Zen, Anthropic or OpenAI API key.
+  Installed by default (`curios.desktop.ai.opencode.tui`). Run it with `opencode`.
+  Use the `/connect` command to bring your OpenCode Zen, Anthropic or OpenAI API key.
 
   > [!NOTE]
   > When AppArmor is enabled, OpenCode runs inside a confinement profile that
