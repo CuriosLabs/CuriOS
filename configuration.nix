@@ -151,7 +151,7 @@ in {
     copySystemConfiguration = true;
     # CuriOS variant version
     nixos.variantName = "CuriOS";
-    nixos.variant_id = "unstable-20261210.1047";
+    nixos.variant_id = "testing";
   };
 
   nix = {

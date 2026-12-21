@@ -17,8 +17,7 @@ build: lint checks
   set -euxo pipefail
   releaseNumber=""
   if [[ "{{branch}}" == testing || "{{branch}}" == unstable || "{{branch}}" == feature* ]]; then
-    releaseNumber=$(date --utc "+%Y%m%d.%H%M")
-    releaseNumber="unstable-${releaseNumber}"
+    releaseNumber="testing"
   else
     if [[ "{{branch}}" != release* ]]; then
       printf "\e[31m Wrong git branch - not a release!\e[0m\n"
@@ -36,9 +35,6 @@ build: lint checks
     exit 1
   fi
   echo "Keep going..."
-  # Change some version number in nix file to match $releaseNumber
-  sed "s/nixos\.variant_id = \".*/nixos.variant_id = \"${releaseNumber}\";/g" -i ./configuration.nix
-  sed "s/version = \".*/version = \"${releaseNumber}\";/g" -i ./pkgs/curios-sources/default.nix
   if [[ "{{branch}}" == release* ]]; then
     if [[ $(git status --porcelain --untracked-files=no | wc -l) -gt 0 ]]; then
       git commit -a -m "Release ${releaseNumber}"
@@ -247,47 +243,6 @@ checks: pkg-check-updates
 # List all curios options and their current default values for this project.
 list-options:
   nixos-option -I nixos-config=./modules/default.nix -r curios
-
-# WARNING! Upgrade a NixOS system current configuration to the current CuriOS git branch.
-nixos-upgrade: lint
-  #!/usr/bin/env bash
-  set -euxo pipefail
-  if ! command -v nixos-rebuild >/dev/null; then
-    printf "\e[31m Not a Nixos system.\e[0m\n"
-    exit 1
-  fi
-  if ! command -v curios-update >/dev/null; then
-    printf "\e[31m curios-update command not found! \e[0m\n"
-    exit 1
-  fi
-  printf "\e[31mCAUTION! This will update your system to branch: {{branch}}.\e[0m\n"
-  read -p "Proceed with installation? (Y)es / (N)o / (C)ancel: " yn
-  case $yn in
-    [Yy]*)
-      releaseNumber=""
-      if [[ "{{branch}}" == testing || "{{branch}}" == unstable || "{{branch}}" == feature* ]]; then
-        releaseNumber=$(date --utc "+%Y%m%d.%H%M")
-        releaseNumber="unstable-${releaseNumber}"
-      else
-        if [[ "{{branch}}" != release* ]]; then
-          printf "\e[31m Wrong git branch - not a release!\e[0m\n"
-          exit 1
-        fi
-      releaseNumber=$(sed -E "s/release\/(.+)/\1/" <<<"{{branch}}")
-      fi
-      # Change some version number in nix file to match $releaseNumber
-      sed "s/nixos\.variant_id = \".*/nixos.variant_id = \"${releaseNumber}\";/g" -i ./configuration.nix
-      sed "s/version = \".*/version = \"${releaseNumber}\";/g" -i ./pkgs/curios-sources/default.nix
-
-      sudo curios-update --update-module curios.core.source.branch "{{branch}}"
-      sudo curios-update --upgrade
-
-      printf "\e[32mDone.\e[0m\n"
-      ;;
-    [Nn]*) echo "No selected"; exit;;
-    [Cc]*) echo "Cancel selected"; exit;;
-    *) echo "Invalid input"; exit 1;;
-  esac
 
 # Push source to GitHub and publish the release on R2 bucket.
 publish: lint
