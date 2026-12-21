@@ -4,13 +4,13 @@
 { lib, stdenvNoCC, fetchFromGitHub, pkgs, makeWrapper }:
 stdenvNoCC.mkDerivation rec {
   pname = "curios-manager";
-  version = "0.62.3";
+  version = "0.63.0";
 
   src = fetchFromGitHub {
     owner = "CuriosLabs";
     repo = "curios-manager";
     rev = version;
-    hash = "sha256-H58UnoNV0s6SZYhHc10VHHE/VtEIAjBRyfpg4okAf4I=";
+    hash = "sha256-YXT4r0Nmb+jiM/91AGsUFqOASDles3ybOHtSD5UndDw=";
   };
 
   buildInputs = [
