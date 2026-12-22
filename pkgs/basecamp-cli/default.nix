@@ -3,16 +3,16 @@
 
 buildGoModule.override { go = go_1_26; } (finalAttrs: {
   pname = "basecamp";
-  version = "0.33.0";
+  version = "0.33.1";
 
   src = fetchFromGitHub {
     owner = "basecamp";
     repo = "basecamp-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-cFTwbSa8YnLyCbXvZeKIZdIZNnNClm4YawFp+8pZ7As=";
+    hash = "sha256-vTyrVccIj8yVB4lSNgE01zJRXb2ukSZKdgZL3UD9Nxo=";
   };
 
-  vendorHash = "sha256-/55FaujXSqWsBEFGc8XmyUG+SC4cZej85mL2Larpflw=";
+  vendorHash = "sha256-D06sqg7+siyKwjpR+Z2J5oXhZR6gzVoF2cm23npiBa8=";
 
   subPackages = [ "cmd/basecamp" ];
 
