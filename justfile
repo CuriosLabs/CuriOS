@@ -763,3 +763,50 @@ pkg-update-hash pkg='' version='':
 
   printf "\e[32mDone.\e[0m\n"
 
+# Update the pinned nixpkgs-unstable commit (url + sha256) in modules/nixpkgs-unstable.nix to the tip of the nixpkgs-unstable branch.
+nixpkgs-unstable-update file='modules/nixpkgs-unstable.nix':
+  #!/usr/bin/env bash
+  set -euo pipefail
+  export GIT_TERMINAL_PROMPT=0
+  export LC_ALL=C
+
+  file="{{file}}"
+  if [[ ! -f "$file" ]]; then
+    printf "\e[31mFile '%s' not found.\e[0m\n" "$file"
+    exit 1
+  fi
+
+  old_rev=$(grep -m1 -oP 'archive/\K[0-9a-f]{40}(?=\.tar\.gz)' "$file" || true)
+  printf "Current pin: %s\n" "${old_rev:-unknown}"
+
+  printf "Resolving tip of the nixpkgs-unstable branch...\n"
+  rev=$(curl -sf "https://api.github.com/repos/NixOS/nixpkgs/commits/nixpkgs-unstable" | grep -m1 '"sha"' | cut -d'"' -f4 || true)
+  if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
+    printf "\e[31mCould not resolve the nixpkgs-unstable tip commit.\e[0m\n"
+    exit 1
+  fi
+  printf "Latest commit: %s\n" "$rev"
+
+  if [[ "$rev" == "$old_rev" ]]; then
+    printf "\e[33mAlready up to date.\e[0m\n"
+    exit 0
+  fi
+
+  url="https://github.com/NixOS/nixpkgs/archive/${rev}.tar.gz"
+  printf "Prefetching %s...\n" "$url"
+  hash=$(nix-prefetch-url --unpack --type sha256 "$url")
+  printf "New sha256: %s\n" "$hash"
+
+  sed -i -E "s#https://github\.com/NixOS/nixpkgs/archive/[0-9a-f]{40}\.tar\.gz#${url}#" "$file"
+  sed "0,/sha256 = \".*\";/s//sha256 = \"${hash}\";/" -i "$file"
+
+  nix-instantiate --parse "$file" >/dev/null
+  new_rev=$(grep -m1 -oP 'archive/\K[0-9a-f]{40}(?=\.tar\.gz)' "$file")
+  new_hash=$(grep -m1 -oP 'sha256 = "\K[0-9a-zA-Z]+(?=";)' "$file")
+  if [[ "$new_rev" != "$rev" || "$new_hash" != "$hash" ]]; then
+    printf "\e[31mUpdate failed (rev=%s hash=%s).\e[0m\n" "$new_rev" "$new_hash"
+    exit 1
+  fi
+
+  printf "\e[32mUpdated %s: %s -> %s\e[0m\n" "$file" "${old_rev:-unknown}" "$rev"
+
