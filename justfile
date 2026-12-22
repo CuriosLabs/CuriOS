@@ -325,6 +325,11 @@ test-all:
     for file in `fd --type f ".nix" ./tests/`; nix-build $file --show-trace --no-out-link; done
   fi
 
+# Run a single integration test, the target name must match the nix filename in ./tests/ (i.e basics).
+test-unit target:
+  statix check "./tests/{{target}}.nix"
+  nix-build "./tests/{{target}}.nix" --show-trace --no-out-link
+
 # Report newer git tags or commits for pkgs/ using fetchFromGitHub. Pass a package directory name to check only that one.
 pkg-check-updates pkg='':
   #!/usr/bin/env bash
