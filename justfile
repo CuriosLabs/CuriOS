@@ -325,17 +325,6 @@ test-all:
     for file in `fd --type f ".nix" ./tests/`; nix-build $file --show-trace --no-out-link; done
   fi
 
-# Run the aarch64-linux platform compatibility test. Evaluates all modules with all options enabled and reports x86_64-only packages.
-test-aarch64:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  statix check "./tests/platform-aarch64.nix"
-  if [[ "{{branch}}" == unstable ]]; then
-    NIX_PATH="nixpkgs=channel:nixos-unstable" nix-build "./tests/platform-aarch64.nix" --show-trace --no-out-link
-  else
-    nix-build "./tests/platform-aarch64.nix" --show-trace --no-out-link
-  fi
-
 # Report newer git tags or commits for pkgs/ using fetchFromGitHub. Pass a package directory name to check only that one.
 pkg-check-updates pkg='':
   #!/usr/bin/env bash
