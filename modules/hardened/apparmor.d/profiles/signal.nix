@@ -32,7 +32,7 @@ in {
             ${pkgs.signal-desktop}/bin/signal-desktop                          rix,
 
             # Chromium sandbox (separate profile with elevated capabilities)
-            ${pkgs.electron_44}/libexec/electron/chrome-sandbox                rPx -> signal-desktop-chrome-sandbox,
+            ${pkgs.electron_45}/libexec/electron/chrome-sandbox                rPx -> signal-desktop-chrome-sandbox,
 
             # Signal Desktop app resources
             ${pkgs.signal-desktop}/share/signal-desktop/**                     r,
@@ -61,7 +61,7 @@ in {
           abi <abi/4.0>,
           include <tunables/global>
 
-          profile signal-desktop-chrome-sandbox ${pkgs.electron_44}/libexec/electron/chrome-sandbox {
+          profile signal-desktop-chrome-sandbox ${pkgs.electron_45}/libexec/electron/chrome-sandbox {
             include <abstractions/base>
             include <abstractions/curios/gconv>
 
@@ -74,8 +74,8 @@ in {
             capability sys_chroot,
             capability dac_override,
 
-            ${pkgs.electron_44}/libexec/electron/chrome-sandbox                mr,
-            ${pkgs.electron_44}/libexec/electron/electron                      rPx -> signal-desktop,
+            ${pkgs.electron_45}/libexec/electron/chrome-sandbox                mr,
+            ${pkgs.electron_45}/libexec/electron/electron                      rPx -> signal-desktop,
 
             @{PROC}                                                            r,
             @{PROC}/@{pids}/                                                   r,
