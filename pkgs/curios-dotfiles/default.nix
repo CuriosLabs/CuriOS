@@ -4,13 +4,13 @@
 { lib, pkgs, stdenvNoCC, fetchFromGitHub, makeWrapper }:
 stdenvNoCC.mkDerivation rec {
   pname = "curios-dotfiles";
-  version = "0.43.3";
+  version = "0.43.4";
 
   src = fetchFromGitHub {
     owner = "CuriosLabs";
     repo = "curios-dotfiles";
     rev = version;
-    hash = "sha256-Lm7kDd5f35UQ+ynrM7W5wKzPbcsIh5ry8MAe18Qt5AU=";
+    hash = "sha256-QfBG1X3oIgj6ABID0BuKM+hg2DYhkjyxn2MT9g01lTA=";
   };
 
   buildInputs = [ pkgs.cosmic-settings pkgs.git pkgs.gnused pkgs.jq ];
