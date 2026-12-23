@@ -169,6 +169,38 @@ in {
         deny @{HOME}/.config/google-chrome/**            r,
       '';
 
+      "abstractions/curios/priv-esc-deny" = ''
+        abi <abi/4.0>,
+        # CuriOS privilege-escalation denylist — blocks exec of setuid-root
+        # binaries so a confined process (e.g. an AI agent) cannot escalate,
+        # even if one is accidentally allowlisted in the calling profile.
+        # Defense in depth: profiles using this do not grant
+        # `capability setuid`/`setgid`, so the kernel already refuses the
+        # privilege transition; these denies additionally block exec of the
+        # binaries entirely and keep the audit log clean.
+        #
+        # On NixOS, binaries live in /nix/store (NOT setuid there) and are
+        # symlinked from /run/current-system/sw/bin/ and /run/wrappers/bin/
+        # (the latter holds the setuid wrappers when security.wrappers
+        # configures them).
+        #
+        # sg/newgrp come from shadow (sg is a hardlink to newgrp since
+        # shadow 4.13). Not root escalation, but they switch the effective
+        # GID (any group the user belongs to, or with the group password):
+        # file-creation ownership and egid-based checks change, and files
+        # protected only by DAC group permissions (not covered by
+        # secrets-deny) become readable. The shadow bin/* glob also covers
+        # gpasswd, passwd, chsh/chfn, newuidmap/newgidmap (setuid-capable).
+        # pkgs.shadow.su is a separate nixpkgs output holding only su.
+        deny ${pkgs.sudo}/bin/*                                       x,
+        deny ${pkgs.doas}/bin/*                                       x,
+        deny ${pkgs.shadow}/bin/*                                     x,
+        deny ${pkgs.shadow}/sbin/*                                    x,
+        deny ${pkgs.shadow.su}/bin/*                                  x,
+        deny /run/wrappers/bin/{sudo,doas,pkexec,su,sg,newgrp}        x,
+        deny /run/current-system/sw/bin/{sudo,doas,pkexec,su,sg,newgrp} x,
+      '';
+
       "abstractions/curios/dbus-restrict" = ''
         abi <abi/4.0>,
         # CuriOS D-Bus restriction abstraction.

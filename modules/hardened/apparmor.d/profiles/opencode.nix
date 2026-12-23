@@ -64,6 +64,7 @@ in {
             include <abstractions/nameservice>
             include <abstractions/ssl_certs>
             include <abstractions/curios/secrets-deny>
+            include <abstractions/curios/priv-esc-deny>
             include <abstractions/curios/dbus-restrict>
             include <abstractions/curios/agents-skills>
 
@@ -129,31 +130,16 @@ in {
             ${pkgs.cmake}/bin/*                                                    rix,
             ${pkgs.ninja}/bin/*                                                    rix,
 
-            # Privilege escalation — explicitly denied (defense in depth).
-            # Even if accidentally added to the allowlist above, these are
-            # blocked. Covers sudo, doas (NixOS alternative), pkexec, su,
-            # and setuid wrappers. This prevents an agent from escalating
-            # privileges to bypass secrets-deny via root access.
-            # On NixOS, binaries live in /nix/store and are symlinked from
-            # /run/current-system/sw/bin/ and /run/wrappers/bin/ (setuid).
-            deny ${pkgs.sudo}/bin/sudo                            x,
-            deny ${pkgs.sudo}/bin/*                               x,
-            deny ${pkgs.doas}/bin/doas                            x,
-            deny ${pkgs.doas}/bin/*                               x,
-            deny /run/wrappers/bin/sudo                           x,
-            deny /run/wrappers/bin/doas                           x,
-            deny /run/wrappers/bin/pkexec                         x,
-            deny /run/wrappers/bin/su                             x,
-            deny /run/current-system/sw/bin/sudo                  x,
-            deny /run/current-system/sw/bin/doas                  x,
-            deny /run/current-system/sw/bin/pkexec                x,
-            deny /run/current-system/sw/bin/su                    x,
+            # Privilege escalation (sudo, doas, pkexec, su, sg/newgrp and
+            # the setuid wrappers) is explicitly denied via
+            # <abstractions/curios/priv-esc-deny> — defense in depth so a
+            # compromised agent cannot escalate to bypass secrets-deny.
 
             # Deliberately NOT allowed: openssh, gpg, aws, gcloud, kubectl,
             # docker, gh — these would attempt to read credentials that
             # secrets-deny blocks, causing confusing failures. If needed,
             # add them here and accept that their config reads will be denied.
-            # Note: sudo, doas, pkexec, su are explicitly denied above.
+            # Note: privilege-escalation binaries are denied by priv-esc-deny.
             #
             # Skills, npm, and Brave browser rules are in <abstractions/curios/agents-skills>.
 
