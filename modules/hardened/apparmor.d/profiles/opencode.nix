@@ -19,11 +19,6 @@
 let
   cfg = config.curios.hardened.apparmor-profiles;
   anssi = config.curios.hardened.anssi.reinforced;
-  # Must be the exact package installed by modules/desktop-apps/ai.nix
-  # (nixpkgs-unstable, not the NixOS channel): the profile paths below are
-  # pinned to its store path, so a different opencode build would run
-  # unconfined.
-  inherit (import ../../../nixpkgs-unstable.nix { inherit config; }) opencode;
 in {
   config = lib.mkIf (cfg.enable && anssi.enable && anssi.rule45) {
     security.apparmor.policies = {
@@ -58,7 +53,7 @@ in {
           # read arbitrary configs. Write is limited to non-hidden dirs (projects)
           # plus specific opencode/bun directories.
 
-          profile opencode ${opencode}/bin/{opencode,.opencode-wrapped} ${modeFlag} {
+          profile opencode ${pkgs.opencode}/bin/{opencode,.opencode-wrapped} ${modeFlag} {
             include <abstractions/base>
             include <abstractions/consoles>
             include <abstractions/nameservice>
@@ -80,7 +75,7 @@ in {
             # package becomes /nix/store/<hash>-opencode-<version>). The profile is
             # regenerated on every rebuild, so these paths always match the
             # installed package versions — no stale /nix/store/*- globs.
-            ${opencode}/bin/opencode                                               mrix,
+            ${pkgs.opencode}/bin/opencode                                          mrix,
 
             # NixOS system binaries (symlinks into the store)
             /run/current-system/sw/bin/*                                           rix,
