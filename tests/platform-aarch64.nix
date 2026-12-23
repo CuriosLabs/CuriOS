@@ -18,6 +18,7 @@ let
         ../modules/desktop-apps/default.nix
         ../modules/backup.nix
         ../modules/boot-efi.nix
+        ../modules/boot-lanzaboote.nix
         ../modules/cosmic.nix
         ../modules/curios.nix
         ../modules/fonts.nix

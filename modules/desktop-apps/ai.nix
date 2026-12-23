@@ -3,7 +3,12 @@
 
 { config, lib, pkgs, ... }:
 
-{
+let
+  # opencode / opencode-desktop are taken from nixpkgs-unstable (pinned commit)
+  # instead of the current NixOS channel, so they track upstream releases
+  # faster. See modules/nixpkgs-unstable.nix.
+  pkgs-unstable = import ../nixpkgs-unstable.nix { inherit config; };
+in {
   # Declare options
   options = {
     curios.desktop.ai = {
@@ -132,9 +137,9 @@
       ++ lib.optionals config.curios.desktop.ai.mistral.vibe
       [ pkgs.mistral-vibe ]
       ++ lib.optionals config.curios.desktop.ai.opencode.desktop
-      [ pkgs.opencode-desktop ]
+      [ pkgs-unstable.opencode-desktop ]
       ++ lib.optionals config.curios.desktop.ai.opencode.tui [
-        pkgs.opencode
+        pkgs-unstable.opencode
         (import ./desktop-opencode-tui.nix)
       ] ++ lib.optionals config.curios.desktop.ai.t3code.enable [ pkgs.t3code ];
   };

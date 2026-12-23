@@ -19,6 +19,11 @@
 let
   cfg = config.curios.hardened.apparmor-profiles;
   anssi = config.curios.hardened.anssi.reinforced;
+  # Must be the exact package installed by modules/desktop-apps/ai.nix
+  # (nixpkgs-unstable, not the NixOS channel): the profile paths below are
+  # pinned to its store path, so a different opencode build would run
+  # unconfined.
+  inherit (import ../../../nixpkgs-unstable.nix { inherit config; }) opencode;
 in {
   config = lib.mkIf (cfg.enable && anssi.enable && anssi.rule45) {
     security.apparmor.policies = {
@@ -53,12 +58,13 @@ in {
           # read arbitrary configs. Write is limited to non-hidden dirs (projects)
           # plus specific opencode/bun directories.
 
-          profile opencode ${pkgs.opencode}/bin/{opencode,.opencode-wrapped} ${modeFlag} {
+          profile opencode ${opencode}/bin/{opencode,.opencode-wrapped} ${modeFlag} {
             include <abstractions/base>
             include <abstractions/consoles>
             include <abstractions/nameservice>
             include <abstractions/ssl_certs>
             include <abstractions/curios/secrets-deny>
+            include <abstractions/curios/priv-esc-deny>
             include <abstractions/curios/dbus-restrict>
             include <abstractions/curios/agents-skills>
 
@@ -70,11 +76,11 @@ in {
             /nix/store/*/lib{,32,64}/**.so*                                        mr,
 
             # Package binaries below are pinned to the exact store paths of
-            # this system's pkgs, interpolated at eval time (e.g. pkgs.opencode
-            # becomes /nix/store/<hash>-opencode-<version>). The profile is
+            # this system's pkgs, interpolated at eval time (e.g. the opencode
+            # package becomes /nix/store/<hash>-opencode-<version>). The profile is
             # regenerated on every rebuild, so these paths always match the
             # installed package versions — no stale /nix/store/*- globs.
-            ${pkgs.opencode}/bin/opencode                                          mrix,
+            ${opencode}/bin/opencode                                               mrix,
 
             # NixOS system binaries (symlinks into the store)
             /run/current-system/sw/bin/*                                           rix,
@@ -124,31 +130,16 @@ in {
             ${pkgs.cmake}/bin/*                                                    rix,
             ${pkgs.ninja}/bin/*                                                    rix,
 
-            # Privilege escalation — explicitly denied (defense in depth).
-            # Even if accidentally added to the allowlist above, these are
-            # blocked. Covers sudo, doas (NixOS alternative), pkexec, su,
-            # and setuid wrappers. This prevents an agent from escalating
-            # privileges to bypass secrets-deny via root access.
-            # On NixOS, binaries live in /nix/store and are symlinked from
-            # /run/current-system/sw/bin/ and /run/wrappers/bin/ (setuid).
-            deny ${pkgs.sudo}/bin/sudo                            x,
-            deny ${pkgs.sudo}/bin/*                               x,
-            deny ${pkgs.doas}/bin/doas                            x,
-            deny ${pkgs.doas}/bin/*                               x,
-            deny /run/wrappers/bin/sudo                           x,
-            deny /run/wrappers/bin/doas                           x,
-            deny /run/wrappers/bin/pkexec                         x,
-            deny /run/wrappers/bin/su                             x,
-            deny /run/current-system/sw/bin/sudo                  x,
-            deny /run/current-system/sw/bin/doas                  x,
-            deny /run/current-system/sw/bin/pkexec                x,
-            deny /run/current-system/sw/bin/su                    x,
+            # Privilege escalation (sudo, doas, pkexec, su, sg/newgrp and
+            # the setuid wrappers) is explicitly denied via
+            # <abstractions/curios/priv-esc-deny> — defense in depth so a
+            # compromised agent cannot escalate to bypass secrets-deny.
 
             # Deliberately NOT allowed: openssh, gpg, aws, gcloud, kubectl,
             # docker, gh — these would attempt to read credentials that
             # secrets-deny blocks, causing confusing failures. If needed,
             # add them here and accept that their config reads will be denied.
-            # Note: sudo, doas, pkexec, su are explicitly denied above.
+            # Note: privilege-escalation binaries are denied by priv-esc-deny.
             #
             # Skills, npm, and Brave browser rules are in <abstractions/curios/agents-skills>.
 
