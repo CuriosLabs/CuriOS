@@ -2,17 +2,22 @@
 # See: https://github.com/HakanSeven12/OpenCADStudio/releases
 # See: https://wiki.nixos.org/wiki/Appimage
 
-{ lib, fetchurl, makeDesktopItem, appimageTools, imagemagick }:
+{
+  lib,
+  fetchurl,
+  makeDesktopItem,
+  appimageTools,
+  imagemagick,
+}:
 let
   pname = "opencadstudio";
-  version = "v2026.52";
+  version = "v2026.53";
 
   # Calculate the hash with:
   # nix --extra-experimental-features nix-command hash convert --hash-algo sha256 "$(nix-prefetch-url https://github.com/HakanSeven12/OpenCADStudio/releases/download/v2026.37/OpenCADStudio-v2026.37-linux-x86_64.AppImage)"
   src = fetchurl {
-    url =
-      "https://github.com/HakanSeven12/OpenCADStudio/releases/download/${version}/OpenCADStudio-${version}-linux-x86_64.AppImage";
-    hash = "sha256-VNzqvNlSyR2+uzvSSg31auI8dZRCKvMiOPEsjY8dsnU=";
+    url = "https://github.com/HakanSeven12/OpenCADStudio/releases/download/${version}/OpenCADStudio-${version}-linux-x86_64.AppImage";
+    hash = "sha256-9G4GE1k0XqkW1fRfdubFPP1MGDxRKfR4U9Hg67eCcD0=";
   };
 
   appimageContents = appimageTools.extract { inherit pname version src; };
@@ -22,13 +27,20 @@ let
     exec = "/run/current-system/sw/bin/opencadstudio";
     desktopName = "Open CAD Studio";
     icon = "opencadstudio";
-    categories = [ "Graphics" "Engineering" ];
-    mimeTypes = [ "image/vnd.dwg" "image/vnd.dxf" ];
+    categories = [
+      "Graphics"
+      "Engineering"
+    ];
+    mimeTypes = [
+      "image/vnd.dwg"
+      "image/vnd.dxf"
+    ];
     terminal = false;
     type = "Application";
     startupWMClass = "io.github.HakanSeven12.OpenCadStudio";
   };
-in appimageTools.wrapType2 {
+in
+appimageTools.wrapType2 {
   inherit pname version src;
 
   nativeBuildInputs = [ imagemagick ];
@@ -44,8 +56,7 @@ in appimageTools.wrapType2 {
   '';
 
   meta = {
-    description =
-      "Open CAD Studio - 2D/3D CAD application for DWG and DXF drawings";
+    description = "Open CAD Studio - 2D/3D CAD application for DWG and DXF drawings";
     homepage = "https://github.com/HakanSeven12/OpenCADStudio";
     downloadPage = "https://github.com/HakanSeven12/OpenCADStudio/releases";
     license = lib.licenses.gpl3Plus;
